@@ -1,0 +1,5 @@
+// Guarda la app en el celular para que abra sin internet. Las fotos las guarda paquetes.js en la caja "seikes-fotos".
+const V='seikes-091fa75a2a', BASE=["./", "app.js", "app.webmanifest", "datos.js", "estilos.css", "fuentes/gabarito.woff2", "graficos/f-monte.webp", "graficos/icono-180.png", "graficos/icono-192.png", "graficos/icono-mask.png", "graficos/icono.png", "graficos/mapa.json", "iphone.webmanifest", "mapa.js", "paq/lista.json", "paquetes.js", "prueba/datos.json", "sync.js"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(BASE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('seikes-')&&x!==V&&x!=='seikes-fotos').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.endsWith('.bin'))return;e.respondWith(caches.match(e.request.mode==='navigate'?'./':e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});

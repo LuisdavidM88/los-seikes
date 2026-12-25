@@ -1,0 +1,37 @@
+// Fotos, mapa y caras: llegan cifrados en paquetes. Se abren con la llave de la familia y quedan guardados en el celular para usarse sin señal.
+const CAJA = 'seikes-fotos';
+export function crearPaquetes({ leer, escribir, alCambiar }) {
+  const P = { lista: [], puestos: {}, va: 0, de: 0 }, grande = matchMedia('(orientation:landscape) and (min-width:760px)'); let curso = null;
+  const faltan = (pri = 9) => P.lista.filter(p => p.pri <= pri && (!p.pc || grande.matches) && !P.puestos[p.n]);
+  const listo = (pri = 9) => P.lista.length > 0 && !faltan(pri).length;
+  const mb = l => l.reduce((s, p) => s + p.b, 0);
+  async function poner(p, llave) {
+    const r = await fetch(`paq/${p.n}.bin`, { cache: 'no-store' }); if (!r.ok || !r.body) throw new Error('red');
+    const partes = [], rd = r.body.getReader(), base = P.va; let k = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; partes.push(value); k += value.length; P.va = base + k; alCambiar('avance'); }
+    const b = new Uint8Array(await new Blob(partes).arrayBuffer()); if (b.length !== p.b) throw new Error('red');
+    const claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, llave, b.subarray(12)), n = new DataView(claro).getUint32(0), cab = JSON.parse(new TextDecoder().decode(new Uint8Array(claro, 4, n))), C = await caches.open(CAJA); let o = 4 + n;
+    for (const [ruta, largo] of cab) { await C.put(new URL(ruta, document.baseURI).href, new Response(claro.slice(o, o + largo), { headers: { 'Content-Type': 'image/webp', 'Content-Length': String(largo) } })); o += largo; }
+    P.puestos[p.n] = cab.map(x => x[0]); await escribir('paquetes', P.puestos);
+  }
+  // lo que quedó de una versión anterior y ya no se usa
+  async function limpiar() {
+    const hoy = new Set(P.lista.map(p => p.n)), viejos = Object.keys(P.puestos).filter(n => !hoy.has(n)); if (!viejos.length || faltan().length) return;
+    const usan = new Set(P.lista.flatMap(p => P.puestos[p.n] || [])), C = await caches.open(CAJA); for (const n of viejos) { for (const r of P.puestos[n]) if (!usan.has(r)) await C.delete(new URL(r, document.baseURI).href); delete P.puestos[n]; } await escribir('paquetes', P.puestos);
+  }
+  return {
+    P, faltan, listo, mb: pri => mb(faltan(pri)) / 1048576,
+    async abrir() {
+      P.puestos = (await leer('paquetes')) || {}; try { P.lista = await (await fetch('paq/lista.json')).json(); } catch { P.lista = []; }
+      if (Object.keys(P.puestos).length) try { if (!await caches.has(CAJA)) { P.puestos = {}; await escribir('paquetes', undefined); } } catch { /* el navegador no deja guardar */ }
+    },
+    bajar(llaveHex, pri = 9) {
+      if (curso) return curso.then(() => this.bajar(llaveHex, pri)); if (!faltan(pri).length) return Promise.resolve(false);
+      curso = (async () => {
+        const llave = await crypto.subtle.importKey('raw', Uint8Array.from(llaveHex.match(/../g), x => parseInt(x, 16)), 'AES-GCM', false, ['decrypt']), l = faltan(pri); P.va = 0; P.de = mb(l); alCambiar('avance');
+        for (const p of l) { const va = P.va; await poner(p, llave); P.va = va + p.b; alCambiar('paquete'); } await limpiar(); return true;
+      })().finally(() => { curso = null; });
+      return curso;
+    },
+  };
+}
