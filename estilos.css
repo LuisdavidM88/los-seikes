@@ -235,11 +235,13 @@ body.tapada .vidrios,body.tapada .hoja{transform:translateY(70px);opacity:0}
 .capa.abajo{align-items:flex-end;justify-content:center}
 .capa.abajo .panel{height:auto;max-height:94%;width:min(100%,560px);border-radius:32px 32px 0 0;animation-name:sube;animation-duration:.26s}
 @keyframes sube{from{transform:translateY(46px);opacity:0}}
-/* En el iPhone, la app instalada va por debajo de la hora y la batería: se les deja una franja oscura, porque siempre salen en blanco. */
+/* En el iPhone, la app instalada va por debajo de la hora y la batería: se les deja una franja oscura, porque siempre salen en blanco.
+   Desde iOS 26 el sistema además difumina unos 30 puntos más abajo (medido en una captura real): --aire baja los títulos hasta donde ya se ve nítido. */
+:root{--aire:0px}@supports (anchor-name:--a){:root{--aire:min(env(safe-area-inset-top,0px),18px)}}
 .capa:not(.abajo):not(.ubicar):not(.ficha.potr) .panel{border-top:env(safe-area-inset-top,0px) solid var(--noche)}
+.capa:not(.abajo) .p-cab{padding-top:calc(12px + var(--aire))}
 body::before{content:"";position:fixed;z-index:25;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px)*1.2);background:linear-gradient(rgba(16,26,18,.68) 50%,transparent);pointer-events:none}
 .p-cab{display:flex;align-items:center;gap:12px;padding:12px 16px 8px}
-.ubicar .p-cab,.ficha.potr .p-cab{padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .p-cab h2{flex:1;font-size:25px;font-weight:700}
 .p-cab .redondo{background:var(--papel);color:var(--tinta);box-shadow:var(--sombra)}
 .p-cuerpo{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px 28px}
@@ -251,6 +253,9 @@ body::before{content:"";position:fixed;z-index:25;inset:0 0 auto;height:calc(env
 .btn[disabled]{opacity:.45;cursor:default}
 .btn.peligro{color:var(--rojo);background:none;width:100%;margin-top:6px}
 .por{text-align:center;color:var(--tinta2);font-size:15px;margin-bottom:10px}
+
+.capa.ubicar .p-cab,.capa.ficha.potr .p-cab{padding-top:calc(12px + env(safe-area-inset-top,0px) + var(--aire))}
+@media(pointer:coarse){.p-cab button:focus-visible{outline:none}}
 
 /* ---------- registrar ---------- */
 .menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -418,6 +423,7 @@ body::before{content:"";position:fixed;z-index:25;inset:0 0 auto;height:calc(env
 .campo small,.ayuda{display:block;color:var(--tinta2);font-size:15px;line-height:1.35;margin-top:7px}
 .en{width:100%;min-height:54px;border:1.5px solid var(--linea);border-radius:18px;background:var(--papel);padding:10px 16px;font-size:17px}
 .en:focus{outline:3px solid var(--pasto-vivo);outline-offset:0;border-color:transparent}
+input[type=date].en{-webkit-appearance:none;appearance:none;display:block;width:-webkit-fill-available;max-width:100%;text-align:start}input[type=date].en::-webkit-date-and-time-value{margin:0;min-height:1.4em;text-align:start}
 textarea.en{min-height:92px;resize:vertical}
 select.en{appearance:none;padding-inline-end:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.500' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:22px}
 .dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
