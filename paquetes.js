@@ -7,9 +7,12 @@ export function crearPaquetes({ leer, escribir, alCambiar }) {
   const listo = (pri = 9) => P.lista.length > 0 && !faltan(pri).length;
   const mb = l => l.reduce((s, p) => s + p.b, 0);
   async function poner(p, llave) {
-    const r = await fetch(`paq/${p.n}.bin`, { cache: 'no-store' }); if (!r.ok || !r.body) throw new Error('red');
-    const partes = [], rd = r.body.getReader(), base = P.va; let k = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; partes.push(value); k += value.length; P.va = base + k; alCambiar('avance'); }
+    // si pasan 45 segundos sin recibir nada, se corta: con señal débil es mejor reintentar que quedarse esperando
+    const corte = new AbortController(), partes = [], base = P.va; let k = 0, reloj; const vivo = () => { clearTimeout(reloj); reloj = setTimeout(() => corte.abort(), 45000); }; vivo();
+    try {
+      const r = await fetch(`paq/${p.n}.bin`, { cache: 'no-store', signal: corte.signal }); if (!r.ok || !r.body) throw new Error('red'); const rd = r.body.getReader();
+      for (;;) { const { done, value } = await rd.read(); if (done) break; vivo(); partes.push(value); k += value.length; P.va = base + k; alCambiar('avance'); }
+    } finally { clearTimeout(reloj); }
     const b = new Uint8Array(await new Blob(partes).arrayBuffer()); if (b.length !== p.b) throw new Error('red');
     const claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, llave, b.subarray(12)), n = new DataView(claro).getUint32(0), cab = JSON.parse(new TextDecoder().decode(new Uint8Array(claro, 4, n))), C = await caches.open(CAJA); let o = 4 + n;
     for (const [ruta, largo] of cab) { await C.put(new URL(ruta, document.baseURI).href, new Response(claro.slice(o, o + largo), { headers: { 'Content-Type': 'image/webp', 'Content-Length': String(largo) } })); o += largo; }

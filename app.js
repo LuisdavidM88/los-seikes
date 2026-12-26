@@ -847,13 +847,21 @@ const vInstalar = () => `<div class="p-abajo p-inst"><h2>Instala la app en tu ${
 const Q = crearPaquetes({ leer, escribir, alCambiar: () => { const t = $('#baja-t'), i = $('.barra-b i'), l = $('#paq-l'); if (i && Q.P.de) i.style.width = `${Math.min(100, Q.P.va / Q.P.de * 100)}%`; if (t && Q.P.de) t.textContent = `${coma1(Q.P.va)} de ${coma1(Q.P.de)} MB`; if (l) l.textContent = textoPaq(); } });
 const coma1 = b => (b / 1048576).toLocaleString('es-EC', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const textoPaq = () => !HOJA ? '' : Q.listo() ? 'Todas las fotos y el mapa están guardados aquí. La app funciona completa sin señal.' : `Faltan ${coma1(Q.mb() * 1048576)} MB de fotos por guardar. Se bajan solas cuando hay internet.`;
+// Deja la app guardada en el celular (service worker). Si se corta el internet a la mitad, falla para poder reintentar en vez de quedarse esperando.
+function ponerSW() {
+  return navigator.serviceWorker.register('sw.js').then(r => r.active || new Promise((si, no) => {
+    const s = r.installing || r.waiting; if (!s) return no(new Error('sw')); const ve = () => { if (s.state === 'activated') si(r); else if (s.state === 'redundant') no(new Error('sw')); }; s.addEventListener('statechange', ve); ve(); setTimeout(() => no(new Error('sw')), 90000);
+  }), () => { throw new Error('sw'); });
+}
 async function mandaSW() { // las imágenes guardadas las entrega el service worker: hay que esperar a que esté a cargo
-  const w = navigator.serviceWorker; if (!w) return; await w.ready; if (!w.controller) await new Promise(r => { w.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 8000); });
+  const w = navigator.serviceWorker; if (!w) throw new Error('navegador');
+  try { await ponerSW(); } catch (e) { if (!await fetch('sw.js', { cache: 'no-store' }).then(r => r.ok, () => false)) throw e; await ponerSW().catch(() => { throw new Error('navegador'); }); } // con internet y falla dos veces: es el navegador
+  if (!w.controller) await new Promise(r => { w.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 8000); });
 }
 async function bajarPrimero() {
   pasoPortada('bajando');
-  try { await mandaSW(); if (!Y.S.llave) { await Y.sincronizar(); if (!Y.S.llave) throw new Error('red'); } await Q.bajar(Y.S.llave, 0); seguir(); } catch {
-    if (portada.dataset.paso !== 'bajando') return; $('.p-baja').innerHTML = '<p class="p-finca">Se cortó el internet. Lo que ya se guardó no se pierde.</p><button class="btn entrar" data-a="reintentar">Seguir bajando</button>'; addEventListener('online', () => { if (portada.dataset.paso === 'bajando') bajarPrimero(); }, { once: true });
+  try { await mandaSW(); if (!Y.S.llave) { await Y.sincronizar(); if (!Y.S.llave) throw new Error('red'); } await Q.bajar(Y.S.llave, 0); seguir(); } catch (e) {
+    if (portada.dataset.paso !== 'bajando') return; $('.p-baja').innerHTML = e.message === 'navegador' ? `<p class="p-finca">No se pudo guardar la app en este navegador. Si vuelve a pasar, abre el enlace en ${IPHONE ? 'Safari' : 'Chrome'}.</p><button class="btn entrar" data-a="reintentar">Volver a intentar</button>` : '<p class="p-finca">Se cortó el internet. Lo que ya se guardó no se pierde.</p><button class="btn entrar" data-a="reintentar">Seguir bajando</button>'; addEventListener('online', () => { if (portada.dataset.paso === 'bajando') bajarPrimero(); }, { once: true });
   }
 }
 async function bajarResto() { if (Q.listo() || !Y.S.llave || navigator.onLine === false) return; try { if (await Q.bajar(Y.S.llave) && Q.listo()) { pintarFondo(); if (!S.capas.length && !document.body.classList.contains('tapada')) { const h = scrollY; pintar(); scrollTo(0, h); tostada('Listo, la app ya funciona completa sin señal'); } } } catch { /* sigue cuando vuelva el internet */ } }
