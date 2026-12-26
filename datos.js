@@ -6,6 +6,10 @@ export const DESCANSO = { rojo: 10, verde: 35 };  // colores de la hoja Pastoreo
 export const PASTOREO = { verde: 4, rojo: 10 };
 export const VACUNAS = ['Fiebre aftosa', 'Mal bobo', 'Neumovac'];
 export const ANTIPARASITOS = ['Ivermectina', 'Doramectina'];
+const DESPARASITA = /ivermectina|doramectina|abamectina|moxidectina|eprinomectina|bendazol|levamisol|closantel|nitroxinil|praziquantel|desparasitante|antiparasitario|ivomec|dectomax|cydectin|panacur|valbazen/i;
+// Un producto nuevo se guarda como "Vacuna triple" o "Desparasitante X" cuando su nombre no dice qué es.
+export const esVacuna = p => VACUNAS.includes(p) || /^vacuna\s/i.test(p);
+export const esDesparasitante = p => DESPARASITA.test(p);
 // Químicos para fumigar potreros: nombre con que se conoce y qué contiene.
 export const QUIMICOS = [['Glifosato', 'Seca también el pasto'], ['Amina 720', '2,4-D'], ['Malban', 'Metsulfurón-metil'], ['Tordon', 'Picloram con 2,4-D']];
 export const OTROS_QUIMICOS = [['Picloram', 'Solo, sin 2,4-D'], ['Fluroxipir', ''], ['Glufosinato de amonio', '']];
@@ -17,6 +21,10 @@ export const isoLocal = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.
 export const hoy = () => isoLocal(new Date());
 export const dias = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
 export const sumar = (iso, n) => new Date(utc(iso) + n * 864e5).toISOString().slice(0, 10);
+export function sumarMeses(iso, k) { // el 31 de agosto más seis meses es el último de febrero
+  const [y, m, d] = iso.split('-').map(Number), t = m - 1 + k, a = y + Math.floor(t / 12), b = ((t % 12) + 12) % 12;
+  return `${a}-${p2(b + 1)}-${p2(Math.min(d, new Date(Date.UTC(a, b + 1, 0)).getUTCDate()))}`;
+}
 export function meses(a, b) {
   const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number);
   return (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
@@ -41,25 +49,27 @@ export function hace(iso, ref = hoy()) {
 export const dinero = v => '$' + Number(v).toLocaleString('es-EC', { minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 });
 
 // ---------- estado ----------
-export const crearEstado = () => ({ animales: new Map(), eventos: new Map(), turnos: new Map(), fumigaciones: new Map(), potreros: [], quimicos: [], productos: [], razas: [], fotos: new Map() });
+export const crearEstado = () => ({ animales: new Map(), eventos: new Map(), turnos: new Map(), fumigaciones: new Map(), trabajos: new Map(), potreros: [], quimicos: [], productos: [], razas: [], fotos: new Map() });
 export function cargar(E, d) {
   E.animales = new Map(d.animales.map(a => [a.id, { ...a }]));
   E.eventos = new Map(d.eventos.map(e => [e.id, { ...e }]));
   E.turnos = new Map(d.turnos.map(t => [t.id, { ...t }]));
-  E.fumigaciones = new Map((d.fumigaciones || []).map(f => [f.id, { ...f }])); E.quimicos = [...(d.quimicos || [])];
+  E.fumigaciones = new Map((d.fumigaciones || []).map(f => [f.id, { ...f }])); E.trabajos = new Map((d.trabajos || []).map(t => [t.id, { ...t }])); E.quimicos = [...(d.quimicos || [])];
   E.potreros = d.potreros.map(p => ({ ...p })); E.productos = [...d.productos]; E.razas = [...d.razas];
   return E;
 }
-export const volcar = E => ({ animales: [...E.animales.values()], eventos: [...E.eventos.values()], turnos: [...E.turnos.values()], fumigaciones: [...E.fumigaciones.values()], quimicos: E.quimicos, potreros: E.potreros, productos: E.productos, razas: E.razas });
+export const volcar = E => ({ animales: [...E.animales.values()], eventos: [...E.eventos.values()], turnos: [...E.turnos.values()], fumigaciones: [...E.fumigaciones.values()], trabajos: [...E.trabajos.values()], quimicos: E.quimicos, potreros: E.potreros, productos: E.productos, razas: E.razas });
 
 let cuenta = 0;
 export const nuevoId = pre => pre + Date.now().toString(36) + (cuenta++).toString(36) + Math.random().toString(36).slice(2, 6);
 
-const TABLA = { animal: 'animales', evento: 'eventos', turno: 'turnos', fumigacion: 'fumigaciones' };
+const TABLA = { animal: 'animales', evento: 'eventos', turno: 'turnos', fumigacion: 'fumigaciones', trabajo: 'trabajos' };
+// Un trabajo de fumigar también deja marcado el potrero, igual que lo hace la hoja.
+function fumigado(E, t, id) { if (t && t.tipo === 'Fumigar' && t.potrero && (t.quimicos || []).length) E.fumigaciones.set('f' + id, { ...E.fumigaciones.get('f' + id), id: 'f' + id, potrero: t.potrero, fecha: t.fecha, quimicos: [...t.quimicos], nota: t.desc || '', fotos: [], por: t.quien, trabajo: id }); else E.fumigaciones.delete('f' + id); }
 // Aplica un cambio y devuelve el cambio contrario, que sirve para deshacer.
 export function aplicar(E, op) {
   if (op.t === 'borra') {
-    const T = E[op.tabla], v = T.get(op.id); T.delete(op.id);
+    const T = E[op.tabla], v = T.get(op.id); T.delete(op.id); if (op.tabla === 'trabajos') fumigado(E, null, op.id);
     return v ? { t: Object.keys(TABLA).find(k => TABLA[k] === op.tabla), v } : null;
   }
   if (op.t === 'foto') { const antes = E.fotos.get(op.id) || ''; op.url ? E.fotos.set(op.id, op.url) : E.fotos.delete(op.id); return { t: 'foto', id: op.id, url: antes }; }
@@ -68,7 +78,7 @@ export function aplicar(E, op) {
   if (op.t === 'quimico') { if (!E.quimicos.includes(op.v)) E.quimicos.push(op.v); return null; }
   if (op.t === 'producto') { if (!E.productos.includes(op.v)) E.productos.push(op.v); return null; }
   const tabla = TABLA[op.t], T = E[tabla], antes = T.get(op.v.id);
-  T.set(op.v.id, { ...op.v });
+  T.set(op.v.id, { ...op.v }); if (op.t === 'trabajo') fumigado(E, op.v, op.v.id);
   return antes ? { t: op.t, v: antes } : { t: 'borra', tabla, id: op.v.id };
 }
 export function registrar(E, ops) { return ops.map(o => aplicar(E, o)).filter(Boolean).reverse(); }
@@ -108,7 +118,7 @@ export function intervalos(E, id) {
 }
 export function proximo(E, a) {
   if (a.sexo !== 'H') return null;
-  const p = partosDe(E, a.id), ult = p.at(-1)?.fecha || '';
+  const p = partosDe(E, a.id), ult = p.length ? p[p.length - 1].fecha : '';
   const monta = eventosDe(E, a.id).filter(e => e.tipo === 'Monta' && e.fecha && e.fecha > ult).sort((x, y) => x.fecha < y.fecha ? 1 : -1)[0];
   if (monta) return { fecha: sumar(monta.fecha, GESTACION), base: 'monta', desde: monta.fecha, dias: GESTACION, ultimo: ult };
   if (!ult) return null;
@@ -149,10 +159,72 @@ export const razaCria = (madre, padre) => [...new Set([padre?.raza, madre?.raza]
 
 // ---------- tratamientos ----------
 export const dosisTexto = items => items.filter(i => i.ml !== 0).map(i => i.p + (i.c ? ` ${i.c}%` : '') + (i.ml ? ` ${String(i.ml).replace('.', ',')} ml` : '')).join(' + ');
-export const tipoDe = items => items.length && items.every(i => VACUNAS.includes(i.p)) ? 'Vacuna' : 'Tratamiento';
+// Lo aplicado sin concentración ni mililitros: "Ivermectina 1% 10 ml + Vigantol 5 ml" son Ivermectina y Vigantol.
+export const productosDe = d => String(d || '').split(' + ').map(x => x.replace(/ [\d.,]+ ?%| [\d.,]+ ml/g, '').trim()).filter(Boolean);
 export function ultimoAntiparasito(E, id, ref = hoy()) {
   const e = eventosDe(E, id).filter(x => x.tipo === 'Tratamiento' && x.fecha && x.fecha <= ref && ANTIPARASITOS.some(p => x.detalle.includes(p))).sort((a, b) => a.fecha < b.fecha ? 1 : -1)[0];
   return e ? { fecha: e.fecha, dias: dias(e.fecha, ref), producto: ANTIPARASITOS.find(p => e.detalle.includes(p)) } : null;
+}
+
+// ---------- lo que toca: desparasitación, vacunas y partos ----------
+// Estas mismas reglas las usa el programa de la hoja para mandar los avisos (conexion/armar.mjs las copia).
+export const AVISA = { parto: [30, 7, 0, -7], sanidad: [7, 0, -7] }; // con cuántos días de anticipación se avisa; negativo es después
+export const claseVacuna = p => ({ k: 'vac:' + plano(p), que: /^vacuna\s/i.test(p) ? p : `Vacuna ${p}` });
+export const DESPARASITACION = { k: 'desp', que: 'Desparasitación' };
+export function clasesDe(e) {
+  const P = productosDe(e.detalle);
+  if (e.tipo === 'Vacuna') return P.map(claseVacuna);
+  if (e.tipo !== 'Tratamiento' || !P.length) return [];
+  return P.some(esDesparasitante) ? [DESPARASITACION] : [{ k: 'otro:' + plano(P.join(' + ')), que: P.join(' + ') }];
+}
+// Por cada animal cuenta solo la última vez: si ya se le volvió a poner, el aviso anterior queda cumplido.
+export function sanidad(E, ref = hoy()) {
+  const U = new Map(), G = new Map();
+  for (const e of E.eventos.values()) {
+    if (!e.fecha || (e.tipo !== 'Vacuna' && e.tipo !== 'Tratamiento')) continue;
+    const a = E.animales.get(e.animal); if (!a || a.estado !== 'finca') continue;
+    for (const c of clasesDe(e)) { const k = `${c.k}|${e.animal}`, v = U.get(k); if (!v || e.fecha > v.e.fecha || (e.fecha === v.e.fecha && (e.prox || !v.e.prox))) U.set(k, { c, e }); }
+  }
+  for (const { c, e } of U.values()) {
+    if (!e.prox || e.prox <= e.fecha) continue;
+    const clave = `${c.k}:${e.prox}`, g = G.get(clave) || { tipo: 'sanidad', clase: c.k, que: c.que, clave, fecha: e.prox, faltan: dias(ref, e.prox), ids: [], eventos: [], ultima: e.fecha, productos: [] };
+    g.ids.push(e.animal); g.eventos.push(e.id); if (e.fecha > g.ultima) g.ultima = e.fecha;
+    for (const p of productosDe(e.detalle)) if (!g.productos.includes(p) && (c.k !== 'desp' || esDesparasitante(p)) && (c.k.slice(0, 4) !== 'vac:' || claseVacuna(p).k === c.k)) g.productos.push(p);
+    G.set(clave, g);
+  }
+  return [...G.values()].sort((x, y) => x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : y.ids.length - x.ids.length);
+}
+export const ultimaConAviso = (E, k) => { let r = null; for (const e of E.eventos.values()) if (e.prox && e.fecha && e.prox > e.fecha && (!r || e.fecha >= r.fecha) && clasesDe(e).some(c => c.k === k)) r = e; return r; };
+export function pendientes(E, ref = hoy()) {
+  const P = enFinca(E).map(a => ({ a, p: proximo(E, a) })).filter(x => x.p).map(({ a, p }) => ({ tipo: 'parto', clave: `parto:${a.id}:${p.desde}`, fecha: p.fecha, faltan: dias(ref, p.fecha), ids: [a.id] }));
+  return [...P, ...sanidad(E, ref)].sort((x, y) => x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : 0);
+}
+const dd = k => `${k} ${k === 1 ? 'día' : 'días'}`, corta = iso => fecha(iso).replace(/ \d{4}$/, '');
+const leDicen = a => a.nombre || `${a.sexo === 'H' ? 'la' : 'el'} n.º ${a.num}`;
+export const quienes = (E, ids) => ids.length > 3 ? `${ids.length} animales` : juntar(ids.map(id => leDicen(E.animales.get(id))));
+export function textoAviso(E, p) {
+  const q = quienes(E, p.ids), f = p.faltan, el = corta(p.fecha);
+  if (p.tipo === 'parto') return f > 0 ? `A ${q} le ${f === 1 ? 'falta' : 'faltan'} ${dd(f)} para parir, hacia el ${el}.` : f === 0 ? `Hoy se cumple la fecha de parto de ${q}.` : f > -7 ? `Ya se cumplió la fecha de parto de ${q}, el ${el}.` : `Pasaron ${dd(-f)} de la fecha de parto de ${q}. Si ya nació la cría, regístrala.`;
+  const que = p.clase === 'desp' ? `desparasitar a ${q}` : `${p.clase.slice(0, 4) === 'vac:' ? 'la ' + p.que.charAt(0).toLowerCase() + p.que.slice(1) : p.que} para ${q}`;
+  return f > 0 ? `En ${dd(f)} toca ${que}.` : f === 0 ? `Hoy toca ${que}.` : `Falta ${que}. Tocaba el ${el}.`;
+}
+// ---------- trabajos de la finca ----------
+export const LABORES = ['Guadañar', 'Fumigar', 'Motosierra', 'Cercas', 'Sembrar'];
+export const nombreLabor = t => ({ 'Motosierra': 'Trabajo con motosierra', 'Cercas': 'Arreglo de cercas' })[t] || t;
+export const dondeFue = (E, t) => t.potrero ? nombrePotrero(E.potreros.find(p => p.n === t.potrero) || { n: t.potrero }) : t.lugar || '';
+export const textoTrabajo = (E, t) => nombreLabor(t.tipo) + (dondeFue(E, t) ? ` en ${dondeFue(E, t)}` : '') + (t.desc ? `. ${t.desc.length > 90 ? t.desc.slice(0, 88).trim() + '…' : t.desc}` : '');
+export const trabajosDe = E => [...E.trabajos.values()].sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : a.id < b.id ? 1 : -1);
+
+// Lo que hay que avisar hoy y todavía no se había avisado. Lo ya avisado se anota para no repetirlo.
+export function avisosNuevos(E, ref, avisado) {
+  const nuevo = {}, salen = [];
+  for (const p of pendientes(E, ref)) {
+    const etapa = AVISA[p.tipo].filter(x => p.faltan <= x).length, antes = avisado[p.clave] || 0; if (!etapa) continue;
+    if (etapa > antes) salen.push(p); nuevo[p.clave] = Math.max(etapa, antes);
+  }
+  for (const t of trabajosDe(E)) if (!t.visto) { const k = `trab:${t.id}`; if (!avisado[k]) salen.push({ tipo: 'trabajo', t }); nuevo[k] = 1; }
+  const uno = salen.length === 1 && salen[0], linea = p => p.tipo === 'trabajo' ? `${p.t.quien}: ${textoTrabajo(E, p.t)}` : textoAviso(E, p);
+  return { avisado: nuevo, salen, mensaje: !salen.length ? null : { t: uno ? { parto: 'Parto', trabajo: 'Trabajo de la finca' }[uno.tipo] || uno.que : `${salen.length} avisos de la finca`, b: salen.map(linea).join('\n') } };
 }
 
 // ---------- potreros ----------
@@ -177,7 +249,7 @@ export function esperaDe(E, n, ref = hoy()) {
   const l = fumigacionesDe(E, n).filter(f => f.espera && f.fecha <= ref).map(f => ({ f, hasta: sumar(f.fecha, f.espera) })).filter(x => x.hasta > ref).sort((a, b) => a.hasta < b.hasta ? 1 : -1)[0];
   return l ? { ...l, faltan: dias(ref, l.hasta) } : null;
 }
-export const juntar = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l.at(-1);
+export const juntar = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
 
 // ---------- resumen ----------
 // Lo último que pasó, juntando lo del mismo día y del mismo tipo en una sola línea.

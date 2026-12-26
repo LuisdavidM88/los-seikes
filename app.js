@@ -3,6 +3,7 @@ import * as D from './datos.js';
 import { montarMapa } from './mapa.js';
 import { crearSync } from './sync.js';
 import { crearPaquetes } from './paquetes.js';
+import { crearAvisos } from './avisos.js';
 
 const E = D.crearEstado();
 const $ = (s, r = document) => r.querySelector(s);
@@ -29,6 +30,8 @@ const I = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>', atras: '<path d="m15 5-7 7 7 7"/>', ok: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', mover: '<path d="M4 12h15M13 6l6 6-6 6"/>', sigue: '<path d="m9 5 7 7-7 7"/>',
   pin: '<path d="M12 21s7-6.300 7-11.500A7 7 0 0 0 5 9.500C5 14.700 12 21 12 21z"/><circle cx="12" cy="9.700" r="2.500"/>', encuadre: '<path d="M7 3v14h14M3 7h14v14"/>', camara: '<path d="M4 8.500A1.500 1.500 0 0 1 5.500 7H8l1.500-2.500h5L16 7h2.500A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500z"/><circle cx="12" cy="12.800" r="3.300"/>',
   compartir: '<path d="M12 14.500V3.500M8 7l4-4 4 4M8.500 10.500H6.500A1.500 1.500 0 0 0 5 12v7a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 19v-7a1.500 1.500 0 0 0-1.500-1.500h-2"/>', agregar: '<rect x="3.500" y="3.500" width="17" height="17" rx="4.500"/><path d="M12 8v8M8 12h8"/>', puntos: '<path d="M12 5.500h.01M12 12h.01M12 18.500h.01"/>',
+  campana: '<path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.410 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+  mic: '<path d="M12 19v3M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/>', ojo: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.750 10.750 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.750 10.750 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
   centro: '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.200"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/>',
 };
 const ico = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
@@ -39,9 +42,16 @@ const T = { // un trazo por cada cosa que se registra
   mover: '<path d="M3 20V6.500l1.500-2 1.500 2V20zM18 20V6.500l1.500-2 1.500 2V20zM9 12.500h6M12.500 10l2.500 2.500-2.500 2.500"/>',
   fumigar: '<path d="M3.500 10A2.500 2.500 0 0 1 6 7.500h4A2.500 2.500 0 0 1 12.500 10v8a2.500 2.500 0 0 1-2.500 2.500H6A2.500 2.500 0 0 1 3.500 18zM6.500 7.500V4.500h3v3M3.500 13h9M12.500 17c4 0 2.500-6 5-9M16 6.500 19 9M20.500 5.500h.01M21.500 9h.01M18.500 3.500h.01"/>',
   animal: '<path d="M6.300 9.700c-1.700.6-3.800.1-4.800-1.700 1.600-.5 3.400-.2 4.500.8M12.700 9.700c1.700.6 3.800.1 4.800-1.700-1.600-.5-3.400-.2-4.500.8M6 8.800c.9-1.100 2.100-1.600 3.500-1.600s2.600.5 3.500 1.600c.5 2.700-.1 4.500-.8 6.200H6.800C6.100 13.300 5.500 11.500 6 8.800zM6.800 15h5.400c.8.500 1.300 1.300 1.300 2.200 0 1.700-1.600 2.800-4 2.800s-4-1.100-4-2.800c0-.9.500-1.700 1.300-2.200zM19.500 2.500v5M17 5h5"/>',
+  labor: '<path d="M21.560 4.560a1.500 1.500 0 0 1 0 2.122l-.47.47a3 3 0 0 1-4.212-.03 3 3 0 0 1 0-4.243l.44-.44a1.500 1.500 0 0 1 2.121 0zM3 22a1 1 0 0 1-1-1v-3.586a1 1 0 0 1 .293-.707l3.355-3.355a1.205 1.205 0 0 1 1.704 0l3.296 3.296a1.205 1.205 0 0 1 0 1.704l-3.355 3.355a1 1 0 0 1-.707.293zM9 15l7.879-7.878"/>',
+  'Guadañar': '<path d="M4.500 21 13 4.500M7.400 15.400l3 1.500M13 4.500c3.800-1.900 7.600.4 8.500 5.500-2.400-2.700-5.400-3.500-9.600-3.300M9.500 11.300l2.700 1.400"/>',
+  'Motosierra': '<path d="M2.500 11.500h7v8h-6a1 1 0 0 1-1-1zM9.500 13.300h9.700a2.200 2.200 0 0 1 0 4.400H9.500M4.300 11.500V9a1.500 1.500 0 0 1 1.500-1.500h3.700v4M12 13.300v-1.400M15 13.300v-1.400M18 13.300v-1.400M12 19.100v-1.400M15 19.100v-1.400M18 19.100v-1.400M5 15.500h2"/>',
+  'Cercas': '<path d="M4 3 2 5v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5ZM6 8h4M6 18h4M12 3l-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5ZM14 8h4M14 18h4M20 3l-2 2v15c0 .6.4 1 1 1h2c.6 0 1-.4 1-1V5Z"/>',
+  'Sembrar': '<path d="M14 9.536V7a4 4 0 0 1 4-4h1.500a.5.500 0 0 1 .5.500V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4M5 21h14"/>',
   muerte: '<path d="M10 3.500h4v4.700h4.200v4H14v8.300h-4v-8.300H5.800v-4H10z"/>', nota: '<path d="M13.400 3H6.500a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6.500M2.500 7.500h4M2.500 12h4M2.500 16.500h4M20.900 5.900a1.500 1.500 0 0 0-2.800-2.200L13 8.900l-1 3.600 3.600-1z"/>',
 };
-const dibujo = k => `<span class="dib d-${k}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${T[k]}</svg></span>`;
+const dibujoL = t => dibujo(t === 'Fumigar' ? 'fumigar' : T[t] && D.LABORES.includes(t) ? t : 'labor');
+const deFamilia = n => FAMILIA.find(f => f[1] === n);
+const dibujo = (k, por) => { const f = por && deFamilia(por); return `<span class="dib d-${k.replace(/\W/g, '')}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${T[k]}</svg>${f ? `<span class="quien-r">${cara(f[0])}<span class="sr">Registró ${por}. </span></span>` : ''}</span>`; };
 // fondo: fotos de la finca en HD y sin retocar; sale la siguiente cada vez que se abre. [foto, posición en vertical, posición en horizontal]
 const FONDOS = [['monte', '80% 50%', '50% 50%'], ['a50', '45% 50%', '50% 30%']], ancha = matchMedia('(orientation:landscape) and (min-width:760px)'); let fondo = 'monte';
 function ponerFondo(vale = () => true) {
@@ -112,39 +122,47 @@ function pintarNav() {
 const cabeza = (titulo, fondo, resto = '', clase = '') => `<header class="cab ${clase}" style="--img:url(graficos/${fondo}.webp)"><div class="cab-in"><h1>${titulo}</h1>${resto}</div></header>`;
 let mapaP = null; // el mapa de la pantalla Potreros
 
-function pintar() { document.body.dataset.tab = S.tab; mapaP = null; pintarNav(); ({ inicio: vInicio, hato: vHato, partos: vPartos, potreros: vPotreros })[S.tab](); recordar(); }
+// Trabajador: su celular entra con otro enlace. La familia puede ver su pantalla con "Ver cómo lo ve él".
+const esTrab = () => !!Y.S.base?.trabajador, trab = () => S.vista || Y.S.base?.trabajador || '';
+function pintar() { if (trab()) { document.body.dataset.tab = 'labor'; mapaP = null; vLabores(); return recordar(); } document.body.dataset.tab = S.tab; mapaP = null; pintarNav(); ({ inicio: vInicio, hato: vHato, partos: vPartos, potreros: vPotreros })[S.tab](); recordar(); }
 
 // ---------- conexión con la hoja ----------
 const Y = crearSync({ leer, escribir, alCambiar: que => { if (que === 'estado') { const [a, b] = estadoY(); const x = $('#estado-y'), y = $('#estado-l'); if (x) x.innerHTML = a; if (y) y.textContent = b; return; } if (que === 'datos') rehacer(); ponerFotos(); if (!S.capas.length && !document.body.classList.contains('tapada')) { const h = scrollY; pintar(); scrollTo(0, h); } } });
 function estadoY() {
   const n = Y.S.cola.length, h = Y.S.hora ? new Date(Y.S.hora).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }) : '';
-  return { listo: ['<i class="punto verde"></i>Al día', `Todo está en la hoja. Última actualización: ${h}.`], enviando: ['<i class="punto ambar"></i>Enviando', `Enviando ${D.n(n, 'cambio', 'cambios')} a la hoja…`], sinred: [`<i class="punto rojo"></i>${n ? `${n} por enviar` : 'Sin internet'}`, n ? `${D.n(n, 'cambio guardado', 'cambios guardados')} en este celular. Se enviarán solos cuando haya internet.` : 'Sin internet. Puedes registrar igual; se enviará después.'], espera: ['<i class="punto ambar"></i>Esperando', 'Otro celular está guardando. Se intenta de nuevo en unos segundos.'], hoja: ['<i class="punto rojo"></i>Revisar', `La hoja no se pudo leer. ${Y.S.detalle}`], clave: ['<i class="punto rojo"></i>Clave', 'La clave de la familia cambió. Vuelve a escribirla.'] }[Y.S.estado] || ['<i class="punto ambar"></i>Abriendo', 'Abriendo los datos…'];
+  return { listo: ['<i class="punto verde"></i>Al día', `Todo está en la hoja. Última actualización: ${h}`], enviando: ['<i class="punto ambar"></i>Enviando', `Enviando ${D.n(n, 'cambio', 'cambios')} a la hoja…`], sinred: [`<i class="punto rojo"></i>${n ? `${n} por enviar` : 'Sin internet'}`, n ? `${D.n(n, 'cambio guardado', 'cambios guardados')} en este celular. Se enviarán solos cuando haya internet.` : 'Sin internet. Puedes registrar igual; se enviará después.'], espera: ['<i class="punto ambar"></i>Esperando', 'Otro celular está guardando. Se intenta de nuevo en unos segundos.'], hoja: ['<i class="punto rojo"></i>Revisar', `La hoja no se pudo leer. ${Y.S.detalle}`], clave: ['<i class="punto rojo"></i>Clave', esTrab() ? 'Este enlace ya no funciona. Pide uno nuevo a la familia.' : 'La clave de la familia cambió. Vuelve a escribirla.'] }[Y.S.estado] || ['<i class="punto ambar"></i>Abriendo', 'Abriendo los datos…'];
 }
 const FIJAS = new Map(); // fotos que vienen con la app
-function rehacer() { if (!Y.S.base) return; const t = S.capas.length; D.cargar(E, Y.S.base); E.razas = Y.S.base.razas || []; try { D.registrar(E, Y.S.cola); } catch { /* se corrige al volver a leer la hoja */ } ponerFotos(); if (t && !['form', 'elegir', 'ubicar'].includes(S.capas.at(-1).tipo)) repintar(); }
+const NADA = { animales: [], eventos: [], turnos: [], potreros: [], productos: [], razas: [] };
+function rehacer() { if (!Y.S.base) return; const t = S.capas.length; D.cargar(E, { ...NADA, ...Y.S.base }); E.razas = Y.S.base.razas || []; try { D.registrar(E, Y.S.cola); } catch { /* se corrige al volver a leer la hoja */ } ponerFotos(); if (t && !['form', 'elegir', 'ubicar'].includes(S.capas.at(-1).tipo)) repintar(); }
 function ponerFotos() { if (!HOJA) return; E.fotos = new Map([...FIJAS, ...Y.fotos]); }
 
 // ---------- inicio ----------
+const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
+const filaToca = g => `<li><button data-a="toca" data-id="${esc(g.clave)}">${dibujo('tratamiento')}<span><b>${esc(g.que)}</b><span class="sub">${esc(mayus(D.quienes(E, g.ids)))}. ${cuando(g.faltan)}</span></span><time>${sinAno(g.fecha)}<span>${g.fecha.slice(0, 4)}</span></time></button></li>`;
 const zonasLibres = () => Object.keys(GM.z).filter(z => !D.potreroEn(E, z));
 const vistaPotrero = (p, con) => p?.zona ? `graficos/z-${p.zona}${con ? 1 : 0}.webp` : '';
 function vInicio() {
   const F = D.enFinca(E), g = k => F.filter(a => enGrupo(a, k)).length, t = D.turnoActual(E), p = t && pot(t.potrero), d = t && D.dias(t.ingreso, D.hoy());
   const L = F.filter(a => a.sexo === 'H').map(a => ({ a, p: parto1(a) })).filter(x => x.p && x.p.faltan <= 60).sort((x, y) => Math.abs(x.p.faltan) - Math.abs(y.p.faltan));
-  const R = D.recientes(E, 5), Y = D.porAno(E)[0], libres = zonasLibres().length;
+  const R = D.recientes(E, 5), Y = D.porAno(E)[0], libres = zonasLibres().length, SA = D.sanidad(E);
   vista.innerHTML = `<section class="portal"><h1 class="sr">Los SeiKes</h1>${quien() ? `<button class="yo" data-a="perfiles" aria-label="Eres ${esc(S.quien)}. Cambiar de perfil">${cara(quien()[0])}<span>Hola, ${esc(S.quien)}</span></button>` : '<span></span>'}${HOJA ? `<button class="yo est" id="estado-y" data-a="sincro">${estadoY()[0]}</button>` : ''}<button class="redondo" data-a="mas" aria-label="Cuentas, guía y ajustes">${ico('ajustes')}</button>${E.animales.get(fondo) ? `<button class="esta" data-a="ficha" data-id="${fondo}">${arete(E.animales.get(fondo), 'c')}<span>${nom(E.animales.get(fondo))}</span></button>` : ''}</section>
   <div class="vidrios" role="group" aria-label="Animales en la finca">${[['finca', 'Total', F.length], ['Vaca', 'Vacas', g('Vaca')], ['Vacona', 'Vaconas', g('Vacona')], ['macho', 'Machos', g('macho')], ['cria', 'Crías', g('cria')]].map(([k, x, c]) => `<button data-a="veren" data-id="${k}"><span>${x}</span><b>${c}</b></button>`).join('')}</div>
   <div class="hoja"><div class="zona">
     ${S.leido || HOJA ? '' : `<div class="nota-prueba"><p>Estás probando con los datos del ${D.fecha(corte)}. Lo que registres aquí todavía no llega a tu hoja de Google.</p><button data-a="leido">Entendido</button></div>`}
     ${libres && libres === Object.keys(GM.z).length ? `<button class="ubica" data-a="ubicar"><span><b>¿Cuál es cada potrero?</b>Elige su nombre en el mapa. Se hace una sola vez.</span>${ico('sigue')}</button>` : ''}
     <section class="donde"><div class="d-img" style="--img:url(${vistaPotrero(p, true) || 'graficos/cab-hato.webp'})"></div><div class="d-pie"><div><p>${t ? 'El ganado está en' : 'El ganado no está asignado a un potrero'}</p>${t ? `<h2>${esc(D.nombrePotrero(p))}</h2><p>${d > D.PASTOREO.rojo ? `<b class="punto rojo">${D.n(d, 'día', 'días')} ahí</b>` : `<b class="punto verde">${D.n(d, 'día', 'días')} ahí</b>`} <span>desde el ${D.fecha(t.ingreso)}</span></p>` : ''}</div><button class="btn" data-a="form" data-f="mover">Mover</button></div></section>
-    ${L.length ? `<section class="sec"><div class="sec-t"><h2>Partos por confirmar</h2><button data-a="tab" data-id="partos">Ver todos</button></div><div class="tira">${L.slice(0, 8).map(({ a, p }) => `<button class="aten" data-a="ficha" data-id="${a.id}"><span class="cir">${imagen(a, 'c')}</span>${arete(a, 'c')}<b>${nom(a)}</b><span class="sub">${sinAno(p.fecha)}</span><span class="pil ${p.faltan < 0 ? 'rojo' : 'ambar'}">${p.faltan < 0 ? `Pasaron ${D.n(-p.faltan, 'día', 'días')}` : p.faltan ? `Faltan ${D.n(p.faltan, 'día', 'días')}` : 'Es hoy'}</span></button>`).join('')}</div></section>` : ''}
-    <section class="sec"><h2>Lo último que se registró</h2><ul class="ult">${R.map(x => `<li>${dibujo(DIBUJO[x.tipo])}<span><b>${resumen(x)}</b><span class="sub">${[detalleR(x), x.lista[0].por && `Registró ${esc(x.lista[0].por)}`].filter(Boolean).join('. ')}</span></span><time>${sinAno(x.fecha)}<span>${x.fecha.slice(0, 4)}</span></time></li>`).join('')}</ul></section>
+    ${estadoAviso() === 'puede' && !avisoLuego() ? `<div class="avisa"><span class="dib">${ico('campana')}</span><div><b>Avisos en este celular</b><p>Te llegan aunque la app esté cerrada: partos cerca, vacunas y desparasitación.</p><p class="a-b"><button class="btn si" data-a="avisar">Activar avisos</button><button data-a="avisoNo">Ahora no</button></p></div></div>` : ''}
+    ${L.length ? `<section class="sec"><div class="sec-t"><h2>Partos por confirmar</h2><button data-a="tab" data-id="partos">Ver todos</button></div><div class="tira">${L.slice(0, 8).map(({ a, p }) => `<button class="aten" data-a="ficha" data-id="${a.id}"><span class="cir">${imagen(a, 'c')}</span>${arete(a, 'c')}<b>${nom(a)}</b><span class="sub">${sinAno(p.fecha)}</span><span class="pil ${p.faltan < 0 ? 'rojo' : 'ambar'}">${p.faltan < 0 ? `${p.faltan === -1 ? 'Pasó' : 'Pasaron'} ${D.n(-p.faltan, 'día', 'días')}` : p.faltan ? `${p.faltan === 1 ? 'Falta' : 'Faltan'} ${D.n(p.faltan, 'día', 'días')}` : 'Es hoy'}</span></button>`).join('')}</div></section>` : ''}
+    <section class="sec"><div class="sec-t"><h2>Vacunas y desparasitación</h2>${SA.length > 3 ? '<button data-a="tocas">Ver todas</button>' : ''}</div>${SA.length ? `<ul class="ult toca">${SA.slice(0, 3).map(filaToca).join('')}</ul>` : '<div class="vacio-c"><p>Registra la primera y desde ahí la app lleva la cuenta: aquí saldrá cuándo toca la siguiente.</p><button class="btn" data-a="form" data-f="tratamiento">Registrar</button></div>'}</section>
+    ${E.trabajos.size ? `<section class="sec"><div class="sec-t"><h2>Trabajos</h2><button data-a="trabajos">Ver todos</button></div><ul class="ult toca">${D.trabajosDe(E).slice(0, 3).map(filaTrab).join('')}</ul></section>` : ''}
+    <section class="sec"><h2>Lo último que se registró</h2><ul class="ult">${R.map(x => `<li>${dibujo(DIBUJO[x.tipo], x.lista[0].por)}<span><b>${resumen(x)}</b><span class="sub">${[detalleR(x), x.lista[0].por && !deFamilia(x.lista[0].por) && `Registró ${esc(x.lista[0].por)}`].filter(Boolean).join('. ')}</span></span><time>${sinAno(x.fecha)}<span>${x.fecha.slice(0, 4)}</span></time></li>`).join('')}</ul></section>
     ${Y ? `<section class="sec"><div class="sec-t"><h2>Este año, ${Y.ano}</h2><button data-a="mas">Ver cuentas</button></div><div class="tres"><p><b>${Y.nac}</b>${Y.nac === 1 ? 'nacido' : 'nacidos'}</p><p><b>${Y.ven}</b>${Y.ven === 1 ? 'vendido' : 'vendidos'}</p><p><b>${Y.usd ? D.dinero(Y.usd) : '$0'}</b>en ventas</p></div></section>` : ''}
   </div></div>`;
 }
 const DIBUJO = { Tratamiento: 'tratamiento', Vacuna: 'tratamiento', Parto: 'parto', 'Pérdida': 'muerte', Monta: 'monta', Venta: 'venta', Muerte: 'muerte', Nota: 'nota', Potrero: 'mover', 'Fumigación': 'fumigar' };
 function resumen({ tipo, lista: l }) {
-  const a = E.animales.get(l[0].animal), k = l.length, uno = a ? nom(a) : '';
+  const a = E.animales.get(l[0].animal), k = new Set(l.map(e => e.animal || e.id)).size, uno = a ? nom(a) : '';
   return { Tratamiento: k > 1 ? `Tratamiento a ${k} animales` : `Tratamiento a ${uno}`, Vacuna: k > 1 ? `Vacuna a ${k} animales` : `Vacuna a ${uno}`, Parto: k > 1 ? `${k} partos` : `Parió ${uno}`, 'Pérdida': `${uno} perdió la cría`, Monta: k > 1 ? `${k} montas` : `Monta de ${uno}`, Venta: k > 1 ? `Se vendieron ${k} animales` : `Se vendió ${uno}`, Muerte: k > 1 ? `Murieron ${k} animales` : `Murió ${uno}`, Nota: k > 1 ? `${k} notas` : `Nota de ${uno}`, Potrero: `El ganado pasó a ${esc(D.nombrePotrero(pot(l[0].potrero)))}`, 'Fumigación': `Se fumigó ${esc(D.nombrePotrero(pot(l[0].potrero)))}` }[tipo];
 }
 function detalleR({ tipo, lista: l }) {
@@ -174,7 +192,7 @@ function rejilla() {
 // ---------- partos ----------
 const prueba = t => corte ? t : '';
 const pista = p => { const t = Math.max(1, D.dias(p.desde, p.fecha)), v = D.dias(p.desde, D.hoy()); return `<span class="pista ${v > t ? 'tarde' : ''}"><i style="width:${Math.min(100, Math.max(3, v / t * 100))}%"></i></span>`; };
-const cuando = d => d < 0 ? `<span class="aviso-r">Pasaron ${D.n(-d, 'día', 'días')}</span>` : d === 0 ? '<span class="aviso-a">Es hoy</span>' : `<span class="${d <= 30 ? 'aviso-a' : 'aviso-v'}">${d === 1 ? 'Falta' : 'Faltan'} ${D.n(d, 'día', 'días')}</span>`;
+const cuando = d => d < 0 ? `<span class="aviso-r">${d === -1 ? 'Pasó' : 'Pasaron'} ${D.n(-d, 'día', 'días')}</span>` : d === 0 ? '<span class="aviso-a">Es hoy</span>' : `<span class="${d <= 30 ? 'aviso-a' : 'aviso-v'}">${d === 1 ? 'Falta' : 'Faltan'} ${D.n(d, 'día', 'días')}</span>`;
 function vPartos() {
   const L = D.enFinca(E).filter(a => a.sexo === 'H').map(a => ({ a, p: parto1(a) })).filter(x => x.p).sort((x, y) => x.p.fecha < y.p.fecha ? -1 : 1);
   const fila = ({ a, p }) => `<li><button class="fila" data-a="ficha" data-id="${a.id}">${foto(a, 'c')}<span><b>${nom(a)}</b><span class="sub">Estimado para el ${D.fecha(p.fecha)}</span>${pista(p)}<span class="sub">${cuando(p.faltan)}</span></span></button></li>`;
@@ -224,18 +242,37 @@ const GUIA = [
   ['Genética para el trópico', 'Jersey con Brahman, y Gyr con Holstein (Girolando).'],
   ['Cercas eléctricas', 'Se mueven con facilidad y ayudan a aprovechar el crecimiento del pasto.'],
 ];
-function vMas() {
+function textoTrab(c) {
+  const L = Y.S.base?.trabajadores || [], n = c?.nuevoT;
+  return `<p>Tiene su propio enlace. Con él anota qué hizo, dónde y con fotos. No ve animales, ventas ni cuentas.</p>${L.length ? `<ul class="turnos tr-w">${L.map(w => `<li><b>${esc(w.nombre)}</b><span class="u-pie"><button data-a="tEnviar" data-id="${esc(w.id)}">Enviar su enlace</button><button data-a="tQuitar" data-id="${esc(w.id)}">${c?.quitaT === w.id ? 'Sí, quitarle el acceso' : 'Quitar'}</button></span></li>`).join('')}</ul>` : ''}
+    ${!HOJA ? '' : n !== undefined ? `<div class="con-b" style="margin-top:12px"><input class="en" id="tnom" data-i="tnom" autocomplete="off" placeholder="¿Cómo se llama?" aria-label="Nombre del trabajador" value="${esc(n)}"><button class="btn si" data-a="tCrear">Crear</button></div>` : `<button class="btn" data-a="tNuevo" style="margin-top:12px">${ico('suma')}Agregar trabajador</button>`}<button class="btn" data-a="tVer" style="margin-top:10px">${ico('ojo')}Ver cómo lo ve él</button>`;
+}
+function vMas(c) {
   const Y = D.porAno(E), sp = Y.reduce((s, y) => s + y.sinPrecio, 0), mx = Math.max(1, ...Y.map(y => y.usd)), libres = zonasLibres().length;
   const sinF = [...E.eventos.values()].filter(e => e.tipo === 'Venta' && !e.fecha).length;
   return { titulo: 'Cuentas y ajustes', cuerpo: `
     <section class="sec"><h2>Cuentas por año</h2><table><thead><tr><th>Año</th><th>Nacidos</th><th>Muertos</th><th>Vendidos</th><th>Ventas</th></tr></thead><tbody>${Y.map(y => `<tr><td>${y.ano}</td><td>${y.nac}</td><td>${y.mue}</td><td>${y.ven}</td><td>${y.usd ? `${D.dinero(y.usd)}<span class="ba" style="width:${y.usd / mx * 100}%"></span>` : y.ven ? 'sin precio' : ''}</td></tr>`).join('')}</tbody></table>
     ${sp + sinF ? `<p class="pie-n">Además hay ${D.n(sinF, 'venta', 'ventas')} sin fecha en la hoja, y ${D.n(sp, 'venta', 'ventas')} con fecha pero sin precio.</p>` : ''}</section>
     ${HOJA ? `<section class="sec"><h2>Invitar a la familia</h2><p>Manda el enlace por WhatsApp. Ya lleva la clave, así que quien lo tenga puede ver y registrar todo.</p><button class="btn" data-a="invitar" style="margin-top:12px">${ico('compartir')}Enviar invitación</button></section>` : ''}
+    <section class="sec"><h2>Avisos</h2>${textoAvisos()}</section>
+    <section class="sec"><h2>Trabajador</h2>${textoTrab(c)}</section>
     <section class="sec"><h2>Potreros en el mapa</h2><p>${libres ? `Faltan ${D.n(libres, 'potrero', 'potreros')} por ubicar.` : 'Los 10 ya tienen su lugar. Para cambiar un nombre, toca el potrero y luego Editar.'}</p><button class="btn" data-a="ubicar" style="margin-top:12px">${ico('pin')}${libres ? 'Ubicar los potreros' : 'Volver a ubicarlos'}</button></section>
     <section class="sec"><h2>Perfil</h2><p>${S.quien ? `En este celular registra ${esc(S.quien)}. Su nombre queda junto a cada cosa que anote.` : 'Elige quién usa este celular para que su nombre quede en cada registro.'}</p><button class="btn" data-a="perfiles" style="margin-top:12px">${S.quien ? 'Cambiar de perfil' : 'Elegir perfil'}</button></section>
     <section class="sec guia"><h2>Guía de la finca</h2><p>De la pestaña Datos de tu hoja.</p>${GUIA.map(g => `<details><summary>${g[0]}</summary><p>${g[1]}</p></details>`).join('')}</section>
     ${HOJA ? `<section class="sec"><h2>Conexión con la hoja</h2><p id="estado-l">${estadoY()[1]}</p><button class="btn" data-a="sincro" style="margin-top:12px">Actualizar ahora</button><p class="pie-n" id="paq-l">${textoPaq()}</p></section>` : `<section class="sec"><h2>Versión de prueba</h2><p>Usa los datos de tu hoja al ${D.fecha(corte)}. Lo que registres se queda en este dispositivo y no llega a Google Sheets.</p><claude-share hidden><button class="btn" style="margin-top:14px">Compartir la prueba con la familia</button></claude-share>${cambios.length ? '<button class="btn" data-a="reiniciar" style="margin-top:14px">Borrar lo que registré de prueba</button>' : ''}</section>`}` };
 }
+
+// ---------- avisos al celular ----------
+const V = crearAvisos({ leer, escribir, llamar: x => Y.llamar(x), equipo: IPHONE ? 'iPhone' : CELULAR ? 'Android' : 'Computadora', alCambiar: () => { if (S.capas.at(-1)?.tipo === 'mas') repintar(); else if (!S.capas.length && S.tab === 'inicio' && !document.body.classList.contains('tapada')) { const h = scrollY; pintar(); scrollTo(0, h); } } });
+const avisosHoja = () => Y.S.base?.avisos || {}, avisoLuego = () => { try { return !!localStorage.getItem('seikes.avisoNo'); } catch { return false; } };
+function estadoAviso() { return !HOJA ? 'prueba' : IPHONE && !instalada() ? 'instalar' : !V.puede() ? 'no' : !avisosHoja().clave ? 'hoja' : V.A.si ? 'si' : Notification.permission === 'denied' ? 'negado' : 'puede'; }
+const verAvisos = () => V.revisar(avisosHoja().clave, S.quien);
+function textoAvisos() {
+  const e = estadoAviso(), q = avisosHoja().quienes || [], que = 'Un mes y una semana antes de cada parto, una semana antes de cada vacuna o desparasitación, y cuando el trabajador anota algo. Llegan en la mañana, entre las 6 y las 7.';
+  const t = { prueba: 'En Inicio sale lo que toca. En la app de la familia, además, llegan como notificación al celular.', instalar: 'En iPhone llegan solo si la app está instalada en la pantalla de inicio.', no: 'Este navegador no puede recibirlos. Ábrela en Chrome, o instalada si es iPhone.', hoja: 'En Inicio sale lo que toca. Para que lleguen como notificación falta activarlos una sola vez en la hoja de Google: menú Los SeiKes, Activar los avisos al celular.', negado: 'Este celular tiene bloqueadas las notificaciones de Los SeiKes. Permítelas en sus ajustes y vuelve a entrar.', puede: que, si: `Este celular ya los recibe. ${que}` }[e];
+  return `<p>${t}</p>${q.length && ['si', 'puede'].includes(e) ? `<p class="pie-n">Los reciben: ${esc(D.juntar(q.map(x => `${x.q || 'sin nombre'} (${x.d})`)))}.</p>` : ''}${e === 'puede' ? `<button class="btn" data-a="avisar" style="margin-top:12px">${ico('campana')}Activar avisos</button>` : e === 'si' ? '<button class="btn" data-a="avisoFuera" style="margin-top:12px">Apagar en este celular</button>' : ''}`;
+}
+navigator.serviceWorker?.addEventListener?.('message', e => { if (e.data !== 'inicio' || document.body.classList.contains('tapada') || S.capas.some(c => ['form', 'elegir', 'ubicar'].includes(c.tipo))) return; cerrarHasta(0); S.tab = 'inicio'; pintar(); scrollTo(0, 0); });
 
 // ---------- capas (ficha y formularios) ----------
 let foco = [];
@@ -270,11 +307,18 @@ function pintarCapa(i, nueva) {
 }
 const cima = () => S.capas.at(-1), repintar = () => pintarCapa(S.capas.length - 1);
 
-const MENU = [['tratamiento', 'Tratamiento o vacuna'], ['parto', 'Parto'], ['monta', 'Monta'], ['venta', 'Venta'], ['mover', 'Cambio de potrero'], ['fumigar', 'Fumigación'], ['animal', 'Animal nuevo'], ['muerte', 'Muerte'], ['nota', 'Nota']];
+const MENU = [['tratamiento', 'Tratamiento o vacuna'], ['parto', 'Parto'], ['monta', 'Monta'], ['venta', 'Venta'], ['mover', 'Cambio de potrero'], ['fumigar', 'Fumigación'], ['animal', 'Animal nuevo'], ['muerte', 'Muerte'], ['nota', 'Nota'], ['labor', 'Trabajo de la finca']];
 const CAPAS = {
   registrar: () => ({ clase: 'abajo', titulo: 'Registrar', cuerpo: `<ul class="menu">${MENU.map(m => `<li><button data-a="form" data-f="${m[0]}">${dibujo(m[0])}<b>${m[1]}</b></button></li>`).join('')}</ul>` }),
   mas: vMas,
   ficha: vFicha,
+  toca: vToca,
+  trabajo: vTrabajo,
+  trabajos: () => {
+    const G = new Map(); for (const t of D.trabajosDe(E)) (G.get(t.fecha.slice(0, 7)) ?? G.set(t.fecha.slice(0, 7), []).get(t.fecha.slice(0, 7))).push(t);
+    return { titulo: 'Trabajos', cuerpo: [...G].map(([m, l]) => `<section class="sec tr-m"><h2>${mayus(new Date(`${m}-15T12:00`).toLocaleDateString('es-EC', { month: 'long', year: 'numeric' }))}</h2><p>${D.n(l.length, 'trabajo', 'trabajos')} en ${D.n(new Set(l.map(t => t.fecha)).size, 'día', 'días')}</p><ul class="ult toca">${l.map(filaTrab).join('')}</ul></section>`).join('') || '<p class="vacio"><b>Todavía no hay trabajos</b></p>', pie: `<button class="btn si" data-a="form" data-f="labor">${ico('suma')}Registrar un trabajo</button>` };
+  },
+  tocas: () => ({ titulo: 'Vacunas y desparasitación', cuerpo: `<ul class="ult toca">${D.sanidad(E).map(filaToca).join('')}</ul>` }),
   elegir: vElegir,
   form: c => FORM[c.f](c.b),
   ubicar: vUbicar,
@@ -293,6 +337,53 @@ const CAPAS = {
 };
 
 const filaFum = f => `<li><button data-a="form" data-f="fumigar" data-id="${f.id}"><b>${esc(D.juntar(f.quimicos))}</b><span>${D.fecha(f.fecha)}, ${D.hace(f.fecha)}${f.espera ? `. Espera de ${D.n(f.espera, 'día', 'días')}` : ''}</span>${f.nota ? `<span class="sub">${esc(f.nota)}</span>` : ''}${f.fotos?.length ? `<span class="fotitos">${f.fotos.map(k => E.fotos.get(k) ? `<img src="${esc(E.fotos.get(k))}" alt="Envase usado">` : '').join('')}</span>` : ''}</button></li>`;
+
+// ---------- lo que toca: a quiénes, cuándo y registrar ----------
+const grupoToca = c => D.sanidad(E).find(g => g.clave === c.id);
+function vToca(c) {
+  const g = grupoToca(c); if (!g) return { titulo: 'Vacunas y desparasitación', cuerpo: '<p class="vacio"><b>Este aviso ya está cumplido</b></p>' };
+  const L = D.porNumero(g.ids.map(id => E.animales.get(id))), nunca = g.clase === 'desp' ? D.porNumero(D.enFinca(E).filter(a => !D.eventosDe(E, a.id).some(e => D.clasesDe(e).some(x => x.k === 'desp')))) : [];
+  return {
+    titulo: g.que,
+    cuerpo: `<div class="parto-c"><p class="sub">${g.faltan < 0 ? 'Tocaba el' : 'Toca el'}</p><p class="grande">${D.fecha(g.fecha)}</p><p>${cuando(g.faltan)}</p><p class="pie-n">La última fue el ${D.fecha(g.ultima)}${g.clase === 'desp' ? ` con ${esc(D.juntar(g.productos))}` : ''}.</p>
+      ${c.edita ? `<div class="campo"><label for="toca-f">Nueva fecha</label><input class="en" id="toca-f" type="date" min="${D.sumar(g.ultima, 1)}" value="${g.fecha}"></div><div class="dos-b"><button class="btn si" data-a="tocaGuarda">Guardar fecha</button><button class="btn" data-a="tocaFecha">Cancelar</button></div>` : '<div class="u-pie"><button data-a="tocaFecha">Cambiar la fecha</button><button data-a="tocaFuera">Ya no avisar</button></div>'}</div>
+      <section class="bloque toca-l"><h3>${D.n(L.length, 'animal', 'animales')}</h3><div class="toca-a">${L.map(a => mini(a, D.categoria(E, a))).join('')}</div>${nunca.length ? `<p class="pie-n">${esc(mayus(D.quienes(E, nunca.map(a => a.id))))} no ${nunca.length === 1 ? 'tiene' : 'tienen'} ninguna registrada. Al registrar ${nunca.length === 1 ? 'lo puedes' : 'los puedes'} marcar también.</p>` : ''}</section>`,
+    pie: `<button class="btn si" data-a="tocaHecho">${ico('ok')}Registrar que ya se hizo</button>`,
+  };
+}
+function cambiaProx(g, f) { guardar(g.eventos.map(id => { const { prox, ...e } = E.eventos.get(id); return { t: 'evento', v: f ? { ...e, prox: f } : e }; }), f ? `Listo, toca el ${D.fecha(f)}` : 'Listo, de esto ya no avisa', S.capas.length - 1); }
+
+// ---------- trabajos de la finca ----------
+const rolFoto = k => k.split('~')[1]?.[0] || 'x', fotoT = t => { const k = t.fotos?.find(x => rolFoto(x) === 'd') || t.fotos?.[0]; return k && E.fotos.get(k); };
+const enCola = id => HOJA && Y.S.cola.some(o => (o.v?.id || o.id || '').split('~')[0] === id);
+const donde = t => { const d = D.dondeFue(E, t); return d ? ` en ${esc(t.potrero ? d : d.charAt(0).toLowerCase() + d.slice(1))}` : ''; };
+const filaTrab = t => { const f = fotoT(t), el = trab(); return `<li><button data-a="${el ? 'form' : 'trabajo'}" ${el ? 'data-f="labor"' : ''} data-id="${t.id}">${f ? `<span class="min"><img src="${esc(f)}" alt="" loading="lazy" decoding="async"></span>` : dibujoL(t.tipo)}<span><b>${esc(t.tipo)}${donde(t)}</b><span class="sub">${el ? enCola(t.id) ? '<span class="aviso-a">Se envía cuando haya internet</span>' : t.visto ? `Lo vio ${esc(t.visto)}` : 'Enviado' : `${esc(t.quien || 'Sin nombre')}${t.visto ? '' : '. <span class="aviso-a">Nuevo</span>'}`}</span></span><time>${sinAno(t.fecha)}<span>${t.fecha.slice(0, 4)}</span></time></button></li>`; };
+function vTrabajo(c) {
+  const t = E.trabajos.get(c.id); if (!t) return { titulo: 'Trabajo', cuerpo: '<p class="vacio"><b>Este trabajo ya no está</b></p>' };
+  const p = t.potrero && pot(t.potrero), F = t.fotos || [], una = (k, e = '') => `<figure>${E.fotos.get(k) ? `<img src="${esc(E.fotos.get(k))}" alt="${e || 'Foto del trabajo'}">` : '<span class="falta">Buscando la foto…</span>'}${e ? `<figcaption>${e}</figcaption>` : ''}</figure>`, a = F.filter(k => rolFoto(k) === 'a'), d = F.filter(k => rolFoto(k) === 'd'), par = a.length && d.length;
+  return {
+    titulo: t.tipo, accion: `<button class="redondo ancho" data-a="form" data-f="labor" data-id="${t.id}">Editar</button>`,
+    cuerpo: `${par ? `<div class="tr-par">${una(a[0], 'Antes')}${una(d[0], 'Después')}</div>` : ''}<div class="tr-f">${F.filter(k => !par || (k !== a[0] && k !== d[0])).map(k => una(k, { a: 'Antes', d: 'Después' }[rolFoto(k)])).join('')}</div>
+      <p class="tr-q"><b>${esc(t.quien || 'Sin nombre')}</b>, ${D.hace(t.fecha)}<span class="sub">${D.fecha(t.fecha)}</span></p>${t.desc ? `<p class="tr-d">${esc(t.desc)}</p>` : ''}
+      ${t.quimicos?.length ? `<section class="bloque"><h3>Químicos</h3><p>${esc(D.juntar(t.quimicos))}</p></section>` : ''}
+      ${p ? `<section class="bloque"><h3>Dónde</h3><button class="tr-p" data-a="potrero" data-id="${p.n}">${p.zona ? `<img src="graficos/z-${p.zona}0.webp" alt="">` : ''}<b>${esc(D.nombrePotrero(p))}</b></button></section>` : t.lugar ? `<section class="bloque"><h3>Dónde</h3><p>${esc(t.lugar)}</p></section>` : ''}`,
+  };
+}
+// Al abrirlo queda como visto, con el nombre de quien lo abrió primero.
+function verTrabajo(id) { const t = E.trabajos.get(id); if (!t) return; if (HOJA && t.fotos?.some(k => !Y.fotos.has(k))) Y.pedir(t.fotos).then(() => { if (cima()?.tipo === 'trabajo') repintar(); }).catch(() => {}); if (!t.visto) { const o = [{ t: 'trabajo', v: { ...t, visto: S.quien || 'La familia' } }]; D.registrar(E, o); anotar(o); const h = scrollY; pintar(); scrollTo(0, h); } }
+
+// ---------- la pantalla del trabajador ----------
+function vLabores() {
+  const n = trab(), L = D.trabajosDe(E).filter(t => t.quien === n);
+  vista.innerHTML = `${S.vista ? `<div class="previa"><p>Así lo ve ${esc(n)}</p><button data-a="tSalir">Salir</button></div>` : ''}<header class="cab lab-c" style="--img:url(graficos/f-monte.webp)"><div class="cab-in"><div class="lab-h"><p>${saludo()}, ${esc(n)}</p>${HOJA && !S.vista ? `<button class="yo est" id="estado-y" data-a="sincro">${estadoY()[0]}</button>` : ''}</div><h1>¿Qué hiciste hoy?</h1></div></header>
+  <div class="hoja"><div class="zona"><div class="lab-g">${[...D.LABORES, 'Otra labor'].map(t => `<button data-a="form" data-f="labor" data-v="${t}">${dibujoL(t)}<b>${t}</b></button>`).join('')}</div>
+    <section class="sec"><h2>Tus trabajos</h2>${L.length ? `<ul class="ult toca">${L.slice(0, 30).map(filaTrab).join('')}</ul>` : '<div class="vacio-c"><p>Toca arriba lo que hiciste. Aquí irá quedando todo.</p></div>'}</section></div></div>`;
+}
+const Habla = window.SpeechRecognition || window.webkitSpeechRecognition, dicta = Habla && !(IPHONE && instalada()); let voz = null;
+const PAPEL = { a: 'Antes', d: 'Después', x: 'Otra foto' };
+const cFotosL = b => `<div class="campo"><span class="et">Fotos</span><div class="fl">${['a', 'd'].map(r => { const i = b.fotos.findIndex(f => f.r === r); return i < 0 ? `<button type="button" class="nueva" data-a="fotoL" data-v="${r}">${ico('camara')}<span>${PAPEL[r]}</span></button>` : fotoPuesta(b, i, PAPEL[r]); }).join('')}${b.fotos.map((f, i) => f.r === 'x' ? fotoPuesta(b, i, '') : '').join('')}${b.fotos.length && b.fotos.length < 8 ? `<button type="button" class="nueva" data-a="fotoL" data-v="x">${ico('suma')}<span>Otra</span></button>` : ''}</div></div>`;
+const fotoPuesta = (b, i, t) => `<span><img src="${esc(b.fotos[i].url || '')}" alt="${t || 'Foto'}">${t ? `<em>${t}</em>` : ''}<button type="button" data-a="quitaF" data-n="${i}" aria-label="Quitar la foto">${ico('x')}</button></span>`;
+const cDonde = b => `<div class="campo"><span class="et">¿Dónde fue?</span><div class="pot-g">${[...E.potreros].sort((x, y) => x.n - y.n).map(p => `<button type="button" data-a="pon" data-k="n" data-v="${p.n}" aria-pressed="${String(b.n) === String(p.n)}">${p.zona ? `<img src="graficos/z-${p.zona}0.webp" alt="" loading="lazy" decoding="async">` : `<i>${p.n}</i>`}<b>${esc(D.nombrePotrero(p))}</b></button>`).join('')}<button type="button" data-a="pon" data-k="n" data-v="otro" aria-pressed="${b.n === 'otro'}"><i>${ico('pin')}</i><b>Otro lugar</b></button></div><input class="en" id="lugar" data-b="lugar" autocomplete="off" placeholder="¿Cuál? La casa, el camino…" aria-label="Otro lugar" value="${esc(b.lugar)}" style="margin-top:10px" ${b.n === 'otro' ? '' : 'hidden'}></div>`;
 
 // ---------- decir cuál es cada potrero (una sola vez) ----------
 let mapaU = null; const lado = matchMedia('(min-width:900px)'); // en computadora el panel va a un lado del mapa
@@ -325,7 +416,7 @@ function ponerU(c, n) { for (const z in c.r) if (c.r[z] === n) delete c.r[z]; c.
 function vFicha(c) {
   const a = E.animales.get(c.id); if (!a) return { titulo: 'Animal', cuerpo: '' };
   const cat = D.categoria(E, a), activo = a.estado === 'finca', m = E.animales.get(a.madre), p = E.animales.get(a.padre), hijos = D.crias(E, a.id), partos = D.partosDe(E, a.id);
-  const px = activo ? parto1(a) : null, iv = D.intervalos(E, a.id), max = Math.max(1, ...iv.map(x => x.dias));
+  const toca = D.sanidad(E).filter(g => g.ids.includes(a.id)), px = activo ? parto1(a) : null, iv = D.intervalos(E, a.id), max = Math.max(1, ...iv.map(x => x.dias));
   const frase = [`${cat}${a.raza ? ' ' + a.raza : ', raza desconocida'}`, a.caracter && a.caracter.toLowerCase()].filter(Boolean).join(', ') + '.' + (a.alias?.length ? ` También le dicen ${a.alias.join(' o ')}.` : '');
   const acc = activo ? [['tratamiento', 'Tratar'], ...(a.sexo === 'H' && cat !== 'Ternera' ? [['parto', 'Parto'], ['monta', 'Monta']] : []), ['venta', 'Vender'], ['muerte', 'Murió'], ['nota', 'Nota']] : [['nota', 'Nota']];
   const machos = activo && a.sexo === 'H' && cat !== 'Ternera' ? machosEn(D.hoy()) : [];
@@ -342,6 +433,7 @@ function vFicha(c) {
       <p class="pie-n">${px.base === 'propio' ? `Calculado con su promedio de ${px.dias} días entre partos (${D.n(px.veces, 'intervalo', 'intervalos')}).` : px.base === 'finca' ? 'Solo tiene un parto registrado, así que uso los 343 días de tu hoja.' : `Contando ${D.GESTACION} días desde la monta.`}</p></div></section>` : ''}
     <div class="acc">${acc.map(x => `<button data-a="form" data-f="${x[0]}" data-id="${a.id}">${dibujo(x[0])}${x[1]}</button>`).join('')}</div>
     ${m || p || hijos.length ? `<section class="bloque"><h3>Familia</h3><div class="fam">${m ? mini(m, 'Su madre') : ''}${p ? mini(p, 'Su padre') : ''}${hijos.map(h => mini(h, `${h.sexo === 'H' ? 'Hija' : 'Hijo'}, ${h.nac ? h.nac.slice(0, 4) : ''}`)).join('')}</div></section>` : ''}
+    ${toca.length ? `<section class="bloque"><h3>Lo que le toca</h3><ul class="turnos">${toca.map(g => `<li><button data-a="toca" data-id="${esc(g.clave)}"><b>${esc(g.que)}</b><span>${D.fecha(g.fecha)}</span>${cuando(g.faltan)}</button></li>`).join('')}</ul></section>` : ''}
     ${iv.length > 1 ? `<section class="bloque"><h3>Días entre partos</h3><ul class="ints">${iv.map(x => `<li><span>${x.de.slice(0, 4)} a ${x.a.slice(0, 4)}</span><span class="barra" style="width:${x.dias / max * 100}%"></span><span>${x.dias}</span></li>`).join('')}</ul></section>` : ''}
     <section class="bloque"><h3>Datos</h3><dl class="dl"><dt>Edad</dt><dd>${a.nac ? D.edad(a.nac) : 'Desconocida'}${a.nac ? ` <span class="sub">Nació el ${D.fecha(a.nac)}${a.nacEst ? ', fecha estimada' : ''}</span>` : ''}</dd><dt>Origen</dt><dd>${a.origen === 'finca' ? 'Nació en la finca' : 'Llegó de afuera'}${a.llegada ? `, el ${D.fecha(a.llegada)}` : ''}</dd>${m ? '' : `<dt>Madre</dt><dd>No registrada</dd>`}${p ? '' : `<dt>Padre</dt><dd>No registrado</dd>`}${a.nota ? `<dt>Nota</dt><dd>${esc(a.nota)}</dd>` : ''}</dl></section>
     ${machos.length ? `<section class="bloque"><h3>Parentesco con los machos</h3><ul class="turnos">${machos.map(x => { const k = D.parentesco(E, a, x); return `<li><b>${nom(x)}, n.º ${x.num}</b><span>${k ? `<span class="aviso-r">${esc(k)}, evitar</span>` : 'sin parentesco registrado'}</span></li>`; }).join('')}</ul><p class="pie-n">Solo compara lo que está anotado. Mejora si registras el padre en cada parto.</p></section>` : ''}
@@ -376,7 +468,7 @@ function empezar(f, id, extra = {}) {
   if (S.capas.at(-1)?.tipo === 'registrar') quitar(); // el menú se cambia por el formulario
   const base = S.capas.length;
   const b = { vuelve: base, fecha: D.hoy(), nota: '', ids: id ? [id] : [], ...INICIO[f]?.(id), ...extra };
-  if (['animal', 'mover', 'evento', 'potrero', 'fumigar'].includes(f) || id) abrir({ tipo: 'form', f, b }); else abrir({ tipo: 'elegir', f, b });
+  if (['animal', 'mover', 'evento', 'potrero', 'fumigar', 'labor'].includes(f) || id) abrir({ tipo: 'form', f, b }); else abrir({ tipo: 'elegir', f, b });
 }
 
 // ---------- formularios ----------
@@ -404,7 +496,18 @@ function ultimaDosis(p, talla) {
 }
 const num = v => { const x = parseFloat(String(v).replace(',', '.')); return Number.isFinite(x) ? x : 0; };
 const coma = v => String(v).replace('.', ',');
-const esVac = p => D.VACUNAS.includes(p);
+const esVac = D.esVacuna;
+// Cada cuánto toca: se elige la primera vez y después viene puesto lo mismo.
+const CADA = [[3, '3 meses'], [4, '4 meses'], [6, '6 meses'], [12, '1 año']];
+const tocan = b => [...(b.items.some(i => D.esDesparasitante(i.p)) ? [D.DESPARASITACION] : []), ...b.items.filter(i => esVac(i.p)).map(i => D.claseVacuna(i.p))];
+const recordado = () => { try { return JSON.parse(localStorage.getItem('seikes.cada')) || {}; } catch { return {}; } };
+function cadaDe(b, k) { // {m: meses}, {m: 0} sin aviso, {f: fecha escrita}; null si falta elegir
+  b.cada ??= {}; if (b.cada[k] !== undefined) return b.cada[k];
+  const u = D.ultimaConAviso(E, k), m = u && CADA.find(c => D.sumarMeses(u.fecha, c[0]) === u.prox);
+  return b.cada[k] = m ? { m: m[0] } : u ? { f: D.sumar(b.fecha || D.hoy(), D.dias(u.fecha, u.prox)) } : recordado()[k] === 0 ? { m: 0 } : k === 'desp' ? { m: 6 } : null;
+}
+const proxDe = (b, k) => { const v = cadaDe(b, k); return !v || !b.fecha ? '' : v.m ? D.sumarMeses(b.fecha, v.m) : v.f || ''; };
+const cProx = (b, c, i) => { const v = cadaDe(b, c.k), op = (x, t, si) => `<button type="button" data-a="cada" data-k="${esc(c.k)}" data-v="${x}" aria-pressed="${!!si}">${t}</button>`; return `<div class="campo"><span class="et">${c.k === 'desp' ? '¿Cuándo toca la próxima desparasitación?' : `¿Cuándo toca otra vez la ${esc(c.que.charAt(0).toLowerCase() + c.que.slice(1))}?`}</span><div class="opc" role="group">${CADA.map(([m, t]) => op(m, `En ${t}`, v?.m === m)).join('')}${op('f', 'Otra fecha', v && 'f' in v)}${op(0, 'Sin aviso', v?.m === 0)}</div>${v && 'f' in v ? `<input class="en" style="margin-top:10px" type="date" data-i="cadaf" data-k="${esc(c.k)}" value="${v.f}" min="${D.sumar(b.fecha || D.hoy(), 1)}" aria-label="Fecha en que toca">` : ''}<div id="av-c${i}"></div></div>`; };
 const dosisDe = (b, it, id) => b.aj?.[id]?.[it.p] ?? it.d[D.talla(E, E.animales.get(id), b.fecha)] ?? '';
 const itemsDe = (b, id) => b.items.map(it => esVac(it.p) ? { p: it.p } : { p: it.p, c: coma(it.c || ''), ml: num(dosisDe(b, it, id)) }).filter(i => esVac(i.p) || i.ml > 0);
 
@@ -413,11 +516,29 @@ const INICIO = {
   parto: () => ({ viva: 'si', sexo: '', nombre: '', raza: null, padre: '', foto: '' }),
   mover: () => ({ n: '' }), nota: () => ({}),
   fumigar: id => { const f = id && E.fumigaciones.get(id); return f ? { ...f, n: f.potrero, q: [...f.quimicos], espera: f.espera || '', fotos: (f.fotos || []).map(k => ({ k, url: E.fotos.get(k) })), editar: true, ids: [] } : { n: '', q: [], espera: '', fotos: [], ids: [] }; },
+  labor: id => { const t = id && E.trabajos.get(id), L = D.LABORES; return t ? { id, editar: true, ids: [], fecha: t.fecha, tipo: L.includes(t.tipo) ? t.tipo : 'Otra labor', otraT: L.includes(t.tipo) ? '' : t.tipo, n: t.potrero ? String(t.potrero) : t.lugar ? 'otro' : '', lugar: t.lugar || '', desc: t.desc || '', q: [...(t.quimicos || [])], quien: t.quien, fotos: (t.fotos || []).map(k => ({ k, r: rolFoto(k), url: E.fotos.get(k) })) } : { ids: [], tipo: '', otraT: '', n: '', lugar: '', desc: '', q: [], fotos: [], quien: trab() || Y.S.base?.trabajadores?.[0]?.nombre || S.quien || '' }; },
   potrero: id => { const p = pot(+id); return { n: p.n, nombre: p.nombre, zona: p.zona || '', ids: [] }; },
   evento: id => ({ ...E.eventos.get(id), ids: [] }),
   animal: id => id ? { ...E.animales.get(id), alias: (E.animales.get(id).alias || []).join(', '), editar: true, ids: [] } : { num: D.siguienteNumero(E), nombre: '', alias: '', sexo: '', raza: '', nac: '', nacEst: true, madre: '', padre: '', origen: 'afuera', llegada: D.hoy(), caracter: '', estado: 'finca', nota: '', foto: '', ids: [] },
 };
+function cQuim(b) {
+  const info = Object.fromEntries([...D.QUIMICOS, ...D.OTROS_QUIMICOS]), base = D.QUIMICOS.map(q => q[0]), mas = D.OTROS_QUIMICOS.map(q => q[0]).filter(q => b.masq || b.q.includes(q)), L = [...new Set([...base, ...E.quimicos, ...mas, ...b.q])];
+  return `<fieldset class="campo checks"><legend>¿Qué químicos se usaron?</legend><small>Marca varios si los mezclaron.</small>${L.map(q => `<label><input type="checkbox" data-i="quim" data-id="${esc(q)}" ${b.q.includes(q) ? 'checked' : ''}><span>${esc(q)}${info[q] ? `<small>${info[q]}</small>` : ''}</span></label>`).join('')}
+        <div class="u-pie">${b.masq ? '<span></span>' : '<button type="button" data-a="masQ">Ver más</button>'}<button type="button" data-a="otroQ">${ico('suma')}Agregar otro químico</button></div>${b.otroq !== undefined ? `<div class="con-b"><input class="en" id="otroq" data-b="otroq" placeholder="Nombre del químico" aria-label="Nombre del químico" autocomplete="off" value="${esc(b.otroq)}"><button type="button" class="btn si" data-a="agregarQ">Agregar</button></div>` : ''}</fieldset>`;
+}
 const FORM = {
+  labor(b) {
+    const el = !!trab(), tipos = [...D.LABORES, 'Otra labor'], gente = [...new Set([...(Y.S.base?.trabajadores || []).map(w => w.nombre), ...FAMILIA.map(f => f[1]), b.quien].filter(Boolean))], visto = b.editar && E.trabajos.get(b.id)?.visto;
+    return {
+      titulo: b.editar ? 'Editar trabajo' : el ? b.tipo : 'Trabajo de la finca',
+      cuerpo: (el && !b.editar ? '' : `<div class="campo"><span class="et">¿Qué se hizo?</span><div class="opc">${tipos.map(t => `<button type="button" data-a="tipoL" data-v="${t}" aria-pressed="${b.tipo === t}">${t}</button>`).join('')}</div></div>`)
+        + (b.tipo === 'Otra labor' ? `<div class="campo"><label for="otraT">¿Qué labor fue?</label><input class="en" id="otraT" data-b="otraT" autocomplete="off" placeholder="Arreglar el corral, limpiar…" value="${esc(b.otraT)}"></div>` : '')
+        + (el ? '' : `<div class="campo"><span class="et">¿Quién lo hizo?</span><div class="opc">${gente.map(g => `<button type="button" data-a="pon" data-k="quien" data-v="${esc(g)}" aria-pressed="${b.quien === g}">${esc(g)}</button>`).join('')}</div></div>`)
+        + cDonde(b) + (b.tipo === 'Fumigar' ? cQuim(b) : '') + cFotosL(b)
+        + `<div class="campo"><label for="desc">${el ? 'Cuenta cómo te fue' : 'Descripción'} (opcional)</label><div class="dic"><textarea class="en" id="desc" data-b="desc">${esc(b.desc)}</textarea>${dicta ? `<button type="button" data-a="dictar" aria-label="Dictar con la voz">${ico('mic')}</button>` : ''}</div>${dicta ? '' : '<small>Puedes dictarla con el micrófono del teclado.</small>'}</div>` + cFecha(b, '¿Cuándo fue?'),
+      pie: `<button class="btn si" data-a="guardar" id="g"></button>${b.editar && !(el && visto) ? '<button class="btn peligro" data-a="borrarL">Borrar este trabajo</button>' : ''}`,
+    };
+  },
   tratamiento(b) {
     const g = grupoT(b), usados = new Set(b.items.map(i => i.p));
     const paso = (i, t) => `<div class="paso"><span>${TALLA[t]}<small>${D.n(g[t].length, 'animal', 'animales')}</small></span><span class="st"><button type="button" data-a="ml" data-n="${i}" data-t="${t}" data-v="-1" aria-label="Menos">${ico('menos')}</button><input data-i="dosis" data-n="${i}" data-t="${t}" inputmode="decimal" aria-label="Mililitros para ${TALLA[t].toLowerCase()}" value="${esc(coma(b.items[i].d[t] ?? ''))}" placeholder="ml"><button type="button" data-a="ml" data-n="${i}" data-t="${t}" data-v="1" aria-label="Más">${ico('suma')}</button></span></div>`;
@@ -426,9 +547,9 @@ const FORM = {
       titulo: 'Tratamiento o vacuna',
       cuerpo: (b.ids.length === 1 ? quienEs(E.animales.get(b.ids[0]), puedeCambiar()) : `<p class="ayuda" style="margin:0 0 16px">${D.n(b.ids.length, 'animal marcado', 'animales marcados')}. Vuelve atrás para cambiar la lista.</p>`) + cFecha(b)
         + `<div class="campo"><span class="et">¿Qué se aplicó?</span><div class="opc">${E.productos.filter((p, i) => b.todos || i < 8 || usados.has(p)).map(p => `<button type="button" data-a="prod" data-id="${esc(p)}" aria-pressed="${usados.has(p)}">${esc(p)}</button>`).join('')}${b.todos ? '<button type="button" data-a="otro">Otro…</button>' : '<button type="button" data-a="todos">Ver más</button>'}</div>
-        ${b.otro !== undefined ? `<div class="dos" style="margin-top:10px;grid-template-columns:minmax(0,1fr) auto"><input class="en" data-b="otro" id="otro" placeholder="Nombre del producto" aria-label="Nombre del producto" value="${esc(b.otro)}"><button type="button" class="btn" data-a="agregar">Agregar</button></div>` : ''}</div>
-        ${b.items.length ? `<div class="campo"><span class="et">Dosis en ml</span><small style="margin:0 0 4px">Aparece la última que usaste en cada tamaño. Deja en 0 a los que no se les puso.</small>${b.items.map((it, i) => `<div class="dosis"><div class="t"><b>${esc(it.p)}</b>${D.ANTIPARASITOS.includes(it.p) ? `<label><input data-i="conc" data-n="${i}" inputmode="decimal" value="${esc(coma(it.c || ''))}" aria-label="Concentración de ${esc(it.p)}">%</label>` : ''}<button type="button" data-a="prod" data-id="${esc(it.p)}" aria-label="Quitar ${esc(it.p)}">${ico('x')}</button></div>${esVac(it.p) ? '<p class="ayuda">Una dosis a cada animal.</p>' : ['grande', 'mediano', 'cria'].filter(t => g[t]).map(t => paso(i, t)).join('')}</div>`).join('')}
-        ${conMl.length && b.ids.length > 1 ? `<details class="uno" ${b.uno ? 'open' : ''} data-t="uno"><summary>Cambiar la dosis de alguno</summary><ul>${b.ids.map(id => { const a = E.animales.get(id); return `<li>${arete(a, 'c')}<span>${nom(a)}</span><span class="ds">${conMl.map(it => `<label><span>${esc(it.p)}</span><input data-i="aj" data-id="${id}" data-p="${esc(it.p)}" inputmode="decimal" value="${esc(coma(dosisDe(b, it, id)))}"></label>`).join('')}</span></li>`; }).join('')}</ul></details>` : ''}</div>` : ''}<div id="av-dup"></div>` + cNota(b),
+        ${b.otro !== undefined ? b.queEs ? `<div class="alerta v"><b>¿Qué es ${esc(b.otro.trim())}?</b><div class="opc" style="margin-top:10px">${[['vac', 'Vacuna'], ['desp', 'Desparasitante'], ['no', 'Otra cosa']].map(([k, t]) => `<button type="button" data-a="queEs" data-v="${k}">${t}</button>`).join('')}</div></div>` : `<div class="dos" style="margin-top:10px;grid-template-columns:minmax(0,1fr) auto"><input class="en" data-b="otro" id="otro" placeholder="Nombre del producto" aria-label="Nombre del producto" value="${esc(b.otro)}"><button type="button" class="btn" data-a="agregar">Agregar</button></div>` : ''}</div>
+        ${b.items.length ? `<div class="campo"><span class="et">Dosis en ml</span><small style="margin:0 0 4px">Aparece la última que usaste en cada tamaño. Deja en 0 a los que no se les puso.</small>${b.items.map((it, i) => `<div class="dosis"><div class="t"><b>${esc(it.p)}</b>${D.esDesparasitante(it.p) ? `<label><input data-i="conc" data-n="${i}" inputmode="decimal" value="${esc(coma(it.c || ''))}" aria-label="Concentración de ${esc(it.p)}">%</label>` : ''}<button type="button" data-a="prod" data-id="${esc(it.p)}" aria-label="Quitar ${esc(it.p)}">${ico('x')}</button></div>${esVac(it.p) ? '<p class="ayuda">Una dosis a cada animal.</p>' : ['grande', 'mediano', 'cria'].filter(t => g[t]).map(t => paso(i, t)).join('')}</div>`).join('')}
+        ${conMl.length && b.ids.length > 1 ? `<details class="uno" ${b.uno ? 'open' : ''} data-t="uno"><summary>Cambiar la dosis de alguno</summary><ul>${b.ids.map(id => { const a = E.animales.get(id); return `<li>${arete(a, 'c')}<span>${nom(a)}</span><span class="ds">${conMl.map(it => `<label><span>${esc(it.p)}</span><input data-i="aj" data-id="${id}" data-p="${esc(it.p)}" inputmode="decimal" value="${esc(coma(dosisDe(b, it, id)))}"></label>`).join('')}</span></li>`; }).join('')}</ul></details>` : ''}</div>` : ''}<div id="av-dup"></div>` + tocan(b).map((c, i) => cProx(b, c, i)).join('') + cNota(b),
       pie: '<button class="btn si" data-a="guardar" id="g"></button>',
     };
   },
@@ -483,12 +604,10 @@ const FORM = {
     };
   },
   fumigar(b) {
-    const info = Object.fromEntries([...D.QUIMICOS, ...D.OTROS_QUIMICOS]), base = D.QUIMICOS.map(q => q[0]), mas = D.OTROS_QUIMICOS.map(q => q[0]).filter(q => b.masq || b.q.includes(q)), L = [...new Set([...base, ...E.quimicos, ...mas, ...b.q])];
     return {
       titulo: b.editar ? 'Editar fumigación' : 'Fumigación',
       cuerpo: `<div class="campo"><span class="et">Potrero</span><div class="opc">${[...E.potreros].sort((x, y) => x.n - y.n).map(p => `<button type="button" data-a="pon" data-k="n" data-v="${p.n}" aria-pressed="${String(b.n) === String(p.n)}">${esc(D.nombrePotrero(p))}</button>`).join('')}</div></div>` + cFecha(b, '¿Cuándo se fumigó?')
-        + `<fieldset class="campo checks"><legend>¿Qué químicos se usaron?</legend><small>Marca varios si los mezclaron.</small>${L.map(q => `<label><input type="checkbox" data-i="quim" data-id="${esc(q)}" ${b.q.includes(q) ? 'checked' : ''}><span>${esc(q)}${info[q] ? `<small>${info[q]}</small>` : ''}</span></label>`).join('')}
-        <div class="u-pie">${b.masq ? '<span></span>' : '<button type="button" data-a="masQ">Ver más</button>'}<button type="button" data-a="otroQ">${ico('suma')}Agregar otro químico</button></div>${b.otroq !== undefined ? `<div class="con-b"><input class="en" id="otroq" data-b="otroq" placeholder="Nombre del químico" aria-label="Nombre del químico" autocomplete="off" value="${esc(b.otroq)}"><button type="button" class="btn si" data-a="agregarQ">Agregar</button></div>` : ''}</fieldset>
+        + `${cQuim(b)}
         <div class="campo"><label for="espera">Días de espera (opcional)</label><input class="en" id="espera" data-b="espera" inputmode="numeric" value="${esc(b.espera)}" placeholder="Lo dice el envase"><small>Si lo anotas, la app avisa cuando quieran meter el ganado antes de tiempo.</small></div>
         <div class="campo"><span class="et">Fotos de los envases (opcional)</span><div class="fotos-q">${b.fotos.map((f, i) => `<span><img src="${esc(f.url || '')}" alt="Envase ${i + 1}"><button type="button" data-a="quitaF" data-n="${i}" aria-label="Quitar la foto ${i + 1}">${ico('x')}</button></span>`).join('')}<button type="button" class="mas-f" data-a="fotoQ">${ico('camara')}<span>Agregar foto</span></button></div></div>` + cNota(b, 'Nota (dosis, quién fumigó…)'),
       pie: `${b.editar && b.por ? `<p class="por">Lo registró ${esc(b.por)}</p>` : ''}<button class="btn si" data-a="guardar" id="g"></button>${b.editar ? '<button class="btn peligro" data-a="borrarF">Borrar esta fumigación</button>' : ''}`,
@@ -500,7 +619,7 @@ const FORM = {
   },
   evento(b) {
     const a = E.animales.get(b.animal), dt = ['Tratamiento', 'Vacuna'].includes(b.tipo);
-    return { titulo: b.tipo, cuerpo: quienEs(a) + cFecha(b) + (dt ? `<div class="campo"><label for="detalle">Producto y dosis</label><textarea class="en" id="detalle" data-b="detalle">${esc(b.detalle)}</textarea></div>` : '') + (b.tipo === 'Venta' ? `<div class="campo"><label for="precio">Precio en dólares</label><input class="en" id="precio" data-b="precio" inputmode="decimal" value="${esc(b.precio ?? '')}"></div>` : '') + cNota(b), pie: `${b.por ? `<p class="por">Lo registró ${esc(b.por)}</p>` : ''}<button class="btn si" data-a="guardar">Guardar cambios</button><button class="btn peligro" data-a="borrar">${b.tipo === 'Parto' && b.cria && sinUso(b.cria) ? `Borrar este parto y su cría, n.º ${E.animales.get(b.cria)?.num}` : 'Borrar este registro'}</button>` };
+    return { titulo: b.tipo, cuerpo: quienEs(a) + cFecha(b) + (dt ? `<div class="campo"><label for="detalle">Producto y dosis</label><textarea class="en" id="detalle" data-b="detalle">${esc(b.detalle)}</textarea></div><div class="campo"><label for="prox">Próxima vez (opcional)</label><input class="en" id="prox" data-b="prox" type="date" value="${b.prox || ''}"><small>La app avisa una semana antes. Vacío, no avisa.</small></div>` : '') + (b.tipo === 'Venta' ? `<div class="campo"><label for="precio">Precio en dólares</label><input class="en" id="precio" data-b="precio" inputmode="decimal" value="${esc(b.precio ?? '')}"></div>` : '') + cNota(b), pie: `${b.por ? `<p class="por">Lo registró ${esc(b.por)}</p>` : ''}<button class="btn si" data-a="guardar">Guardar cambios</button><button class="btn peligro" data-a="borrar">${b.tipo === 'Parto' && b.cria && sinUso(b.cria) ? `Borrar este parto y su cría, n.º ${E.animales.get(b.cria)?.num}` : 'Borrar este registro'}</button>` };
   },
 };
 
@@ -509,12 +628,14 @@ const pon = (s, h) => { const x = $(s, capasEl.lastElementChild); if (x) x.inner
 const boton = (t, off) => { const x = $('#g', capasEl.lastElementChild); if (x) { x.innerHTML = t; x.disabled = !!off; } };
 const avisoPariente = (h, id) => { const m = E.animales.get(id), k = m && D.parentesco(E, h, m); return k ? alerta(`Ojo: ${nom(m)} ${esc(k)}. Hay riesgo de consanguinidad.`, 'r') : ''; };
 const VIVO = {
+  labor(b) { const l = $('#lugar'); if (l) l.hidden = b.n !== 'otro'; pon('#av-fecha', futura(b) ? alerta('La fecha todavía no llega.', 'r') : ''); const falta = !b.tipo ? 'Elige qué se hizo' : b.tipo === 'Otra labor' && !b.otraT.trim() ? 'Escribe qué labor fue' : !b.n || (b.n === 'otro' && !b.lugar.trim()) ? 'Elige dónde fue' : b.tipo === 'Fumigar' && !b.q.length ? 'Marca al menos un químico' : ''; boton(falta || (b.editar ? 'Guardar cambios' : 'Guardar trabajo'), falta || !b.fecha || futura(b)); },
   tratamiento(b) {
     const van = b.ids.filter(id => itemsDe(b, id).length);
     const dup = b.items.map(it => [it.p, b.ids.filter(id => D.eventosDe(E, id).some(e => e.fecha === b.fecha && e.detalle.includes(it.p)))]).filter(x => x[1].length);
     pon('#av-dup', dup.map(([p, l]) => alerta(`${D.n(l.length, 'animal ya tiene', 'animales ya tienen')} ${esc(p)} registrado ese día: ${l.slice(0, 4).map(i => nom(E.animales.get(i))).join(', ')}${l.length > 4 ? ' y otros' : ''}.`)).join(''));
     pon('#av-fecha', futura(b) ? alerta('La fecha todavía no llega.', 'r') : '');
-    boton(!b.items.length ? 'Elige al menos un producto' : van.length ? `Guardar en ${D.n(van.length, 'animal', 'animales')}` : 'Falta la dosis', !van.length || !b.fecha || futura(b));
+    let falta = false; tocan(b).forEach((c, i) => { const v = cadaDe(b, c.k), x = proxDe(b, c.k), mal = x && b.fecha && x <= b.fecha; if (!v || ('f' in v && (!v.f || mal))) falta = true; pon(`#av-c${i}`, !v ? '<small>Si no sabes, mira la caja o pregunta al veterinario. La app lo recuerda para la próxima.</small>' : v.m === 0 ? '<small>La app no avisará.</small>' : !x ? '<small>Escribe la fecha.</small>' : mal ? alerta('Tiene que ser después de la fecha en que se aplicó.', 'r') : x <= D.hoy() ? alerta(`Sería el ${D.fecha(x)}, que ya pasó. Quedará como pendiente.`) : `<small>Toca el ${D.fecha(x)}. La app avisa una semana antes.${c.k === 'desp' && !D.ultimaConAviso(E, 'desp') ? ' Si el veterinario les dice otra cosa, cámbialo aquí.' : ''}</small>`); });
+    boton(!b.items.length ? 'Elige al menos un producto' : !van.length ? 'Falta la dosis' : falta ? 'Elige cuándo toca la próxima' : `Guardar en ${D.n(van.length, 'animal', 'animales')}`, !van.length || falta || !b.fecha || futura(b));
   },
   parto(b) {
     const m = E.animales.get(b.ids[0]), u = D.partosDe(E, m.id).filter(e => e.fecha < b.fecha || e.fecha === b.fecha).at(-1)?.fecha, d = u && b.fecha ? D.dias(u, b.fecha) : null;
@@ -536,14 +657,20 @@ const sinUso = id => !D.eventosDe(E, id).length && !D.crias(E, id).length;
 const autor = () => S.quien ? { por: S.quien } : {};
 const evn = (b, animal, tipo, k = {}) => ({ t: 'evento', v: { id: D.nuevoId('e'), fecha: b.fecha, animal, tipo, detalle: '', cria: '', precio: null, nota: b.nota.trim(), ...autor(), ...k } });
 const GUARDA = {
+  labor(b) {
+    const id = b.editar ? b.id : D.nuevoId('t'), antes = b.editar && E.trabajos.get(id), F = b.fotos.map(f => f.k ? f : { ...f, nueva: true, k: `${id}~${f.r}${D.nuevoId('')}` }), otro = b.n === 'otro';
+    const v = { id, fecha: b.fecha, quien: trab() || b.quien || S.quien || '', tipo: b.tipo === 'Otra labor' ? b.otraT.trim() : b.tipo, potrero: otro ? '' : +b.n, lugar: otro ? b.lugar.trim() : '', desc: b.desc.trim(), quimicos: b.tipo === 'Fumigar' ? b.q : [], visto: antes ? antes.visto || '' : trab() ? '' : S.quien || 'La familia', fotos: F.map(f => f.k) };
+    return [[{ t: 'trabajo', v }, ...F.filter(f => f.nueva).map(f => ({ t: 'foto', id: f.k, url: f.url })), ...(antes?.fotos || []).filter(k => !v.fotos.includes(k)).map(k => ({ t: 'foto', id: k, url: '' }))], b.editar ? 'Cambios guardados' : 'Trabajo guardado'];
+  },
   tratamiento(b) {
     const ops = []; let k = 0;
     for (const id of b.ids) {
       const it = itemsDe(b, id); if (!it.length) continue; k++;
-      const v = it.filter(i => esVac(i.p)), t = it.filter(i => !esVac(i.p));
-      if (v.length) ops.push(evn(b, id, 'Vacuna', { detalle: D.dosisTexto(v) })); if (t.length) ops.push(evn(b, id, 'Tratamiento', { detalle: D.dosisTexto(t) }));
+      const t = it.filter(i => !esVac(i.p)), px = c => { const x = proxDe(b, c); return x ? { prox: x } : {}; }; // cada vacuna va en su fila, porque cada una tiene su propia fecha
+      for (const i of it) if (esVac(i.p)) ops.push(evn(b, id, 'Vacuna', { detalle: i.p, ...px(D.claseVacuna(i.p).k) })); if (t.length) ops.push(evn(b, id, 'Tratamiento', { detalle: D.dosisTexto(t), ...(t.some(i => D.esDesparasitante(i.p)) ? px('desp') : {}) }));
     }
-    return [ops, `Guardado en ${D.n(k, 'animal', 'animales')}`];
+    const cs = tocan(b), f = [...new Set(cs.map(c => proxDe(b, c.k)).filter(Boolean))]; try { localStorage.setItem('seikes.cada', JSON.stringify({ ...recordado(), ...Object.fromEntries(cs.map(c => [c.k, cadaDe(b, c.k)?.m ?? 1])) })); } catch { /* nada */ }
+    return [ops, `Guardado en ${D.n(k, 'animal', 'animales')}${f.length === 1 ? `. Toca otra vez el ${D.fecha(f[0])}` : ''}`];
   },
   parto(b) {
     const m = b.ids[0]; if (b.viva === 'no') return [[evn(b, m, 'Pérdida')], 'Pérdida guardada'];
@@ -557,7 +684,7 @@ const GUARDA = {
   nota: b => b.nota.trim() ? [[evn(b, b.ids[0], 'Nota')], 'Nota guardada'] : null,
   mover(b) { const t = D.turnoActual(E); return [[...(t ? [{ t: 'turno', v: { ...t, salida: b.fecha } }] : []), { t: 'turno', v: { id: D.nuevoId('p'), potrero: +b.n, ingreso: b.fecha, salida: '', nota: b.nota.trim(), ...autor() } }], `El ganado pasó a ${D.nombrePotrero(pot(+b.n))}`]; },
   fumigar(b) {
-    const id = b.editar ? b.id : D.nuevoId('f'), nuevas = b.fotos.filter(f => !f.k).map(f => ({ ...f, k: D.nuevoId('q') })), fotos = [...b.fotos.filter(f => f.k), ...nuevas].map(f => f.k), antes = b.editar && E.fumigaciones.get(id);
+    const id = b.editar ? b.id : D.nuevoId('f'), nuevas = b.fotos.filter(f => !f.k).map(f => ({ ...f, k: `${id}~${D.nuevoId('')}` })), fotos = [...b.fotos.filter(f => f.k), ...nuevas].map(f => f.k), antes = b.editar && E.fumigaciones.get(id);
     return [[...nuevas.map(f => ({ t: 'foto', id: f.k, url: f.url })), { t: 'fumigacion', v: { id, potrero: +b.n, fecha: b.fecha, quimicos: b.q, espera: Math.round(num(b.espera)) || null, nota: b.nota.trim(), fotos, ...(antes?.por ? { por: antes.por } : autor()) } }], b.editar ? 'Cambios guardados' : `Fumigación guardada en ${D.nombrePotrero(pot(+b.n))}`];
   },
   potrero: b => [[{ t: 'potrero', v: { ...pot(b.n), nombre: b.nombre.trim(), editado: true } }], 'Nombre del potrero guardado'],
@@ -568,18 +695,18 @@ const GUARDA = {
     return [[{ t: 'animal', v: a }, ...(pa && pa.fecha === viejo.nac && a.nac !== viejo.nac ? [{ t: 'evento', v: { ...pa, fecha: a.nac } }] : []), ...(f ? [{ t: 'foto', id: a.id, url: f }] : [])], editar ? 'Cambios guardados' : `Animal n.º ${a.num} guardado`];
   },
   evento(b) {
-    const { vuelve, ids, ...e } = b, antes = E.eventos.get(e.id), k = e.tipo === 'Parto' && E.animales.get(e.cria); if (e.tipo === 'Venta') e.precio = num(e.precio) || null;
+    const { vuelve, ids, ...e } = b, antes = E.eventos.get(e.id), k = e.tipo === 'Parto' && E.animales.get(e.cria); if (e.tipo === 'Venta') e.precio = num(e.precio) || null; if (!e.prox) delete e.prox;
     return [[{ t: 'evento', v: e }, ...(k && k.nac === antes.fecha ? [{ t: 'animal', v: { ...k, nac: e.fecha } }] : [])], k && e.fecha !== antes.fecha ? 'Cambié la fecha en la madre y en la cría' : 'Cambios guardados'];
   },
 };
 
 // ---------- fotos ----------
-async function reducir(f, max = 1000) {
+async function reducir(f, max = 1000, tope = 170000) {
   const u = URL.createObjectURL(f);
-  try { const im = new Image(); im.src = u; await im.decode(); const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); let q = .8, d; do { d = c.toDataURL('image/jpeg', q); q -= .07; } while (d.length > 170000 && q > .35); return d; } finally { URL.revokeObjectURL(u); }
+  try { const im = new Image(); im.src = u; await im.decode(); const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); let q = .8, d; do { d = c.toDataURL('image/jpeg', q); q -= .07; } while (d.length > tope && q > .35); return d; } finally { URL.revokeObjectURL(u); }
 }
-function pedirFoto(fn) {
-  archivo.value = ''; archivo.onchange = async () => { const f = archivo.files[0]; if (!f) return; try { fn(await reducir(f)); } catch { tostada('No se pudo leer esa foto. Prueba con otra.'); } }; archivo.click();
+function pedirFoto(fn, ...t) {
+  archivo.value = ''; archivo.onchange = async () => { const f = archivo.files[0]; if (!f) return; try { fn(await reducir(f, ...t)); } catch { tostada('No se pudo leer esa foto. Prueba con otra.'); } }; archivo.click();
 }
 
 // el animal se acomoda dentro de un cuadro: así sale completo en las tarjetas y en los círculos
@@ -603,12 +730,17 @@ function encuadrar(u) {
   });
 }
 
+async function compartir(url, text) { try { if (navigator.share) return await navigator.share({ text, url }); await navigator.clipboard.writeText(`${text} ${url}`); tostada('Invitación copiada. Pégala en WhatsApp'); } catch (e) { if (e.name !== 'AbortError') tostada('No se pudo compartir en este dispositivo'); } }
+
 // ---------- acciones ----------
 const A = {
   tab: t => { S.tab = t.dataset.id; pintar(); scrollTo(0, 0); }, mas: () => abrir({ tipo: 'mas' }), veren: t => { S.cat = t.dataset.id; S.q = ''; S.tab = 'hato'; pintar(); scrollTo(0, 0); },
-  entrar, perfiles: () => pasoPortada('perfil'), sincro: () => { if (Y.S.estado === 'clave') return pasoPortada('clave'); tostada('Actualizando…'); Y.sincronizar().then(() => tostada(estadoY()[1])); }, async conectar() { const c = $('#clave').value, b = $('.p-clave .btn'); if (!c.trim()) return; b.disabled = true; b.textContent = 'Conectando…'; let m = ''; try { if (await Y.conClave(c)) return seguir(); m = 'Esa clave no es. Son cuatro palabras, revisa que estén bien escritas.'; } catch { m = 'No se pudo conectar. Revisa el internet e intenta otra vez.'; } b.disabled = false; b.textContent = 'Conectar'; $('#clave-m').textContent = m; }, soy(t) { const f = FAMILIA.find(x => x[0] === t.dataset.id); S.quien = f[1]; pintar(); entrar(); if (!S.capas.length) tostada(`Hola, ${f[1]}`); },
+  entrar, perfiles: () => pasoPortada('perfil'), sincro: () => { if (Y.S.estado === 'clave' && !esTrab()) return pasoPortada('clave'); tostada('Actualizando…'); Y.sincronizar().then(() => tostada(estadoY()[1])); }, async conectar() { const c = $('#clave').value, b = $('.p-clave .btn'); if (!c.trim()) return; b.disabled = true; b.textContent = 'Conectando…'; let m = ''; try { if (await Y.conClave(c)) return seguir(); m = 'Esa clave no es. Son cuatro palabras, revisa que estén bien escritas.'; } catch { m = 'No se pudo conectar. Revisa el internet e intenta otra vez.'; } b.disabled = false; b.textContent = 'Conectar'; $('#clave-m').textContent = m; }, soy(t) { // salta el que entra, los demás se agachan, y la app se abre detrás
+    const f = FAMILIA.find(x => x[0] === t.dataset.id), c = $('.prado'); if (c.classList.contains('ya')) return; S.quien = f[1]; t.classList.add('yo-soy'); c.classList.add('ya'); $('h2', c).innerHTML = `<small>${saludo()},</small> ${f[1]}`; try { navigator.vibrate?.(14); } catch { /* nada */ }
+    pintar(); setTimeout(() => { entrar(); verAvisos(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 500 : 1150);
+  },
   async instalar() { if (!pideInstalar) return; const p = pideInstalar; pideInstalar = null; p.prompt(); const r = await p.userChoice; if (r.outcome !== 'accepted') { pideInstalar = p; } }, navegador() { try { localStorage.setItem('seikes.navegador', '1'); } catch { /* nada */ } seguir(); }, reintentar: () => bajarPrimero(),
-  async invitar() { const url = `${location.origin}${location.pathname}#clave=${Y.S.clave}`, text = 'Te invito a Los SeiKes, la app de nuestra finca. Abre este enlace en tu celular y toca Instalar:'; try { if (navigator.share) return await navigator.share({ text, url }); await navigator.clipboard.writeText(`${text} ${url}`); tostada('Invitación copiada. Pégala en WhatsApp'); } catch (e) { if (e.name !== 'AbortError') tostada('No se pudo compartir en este dispositivo'); } },
+  invitar: () => compartir(`${location.origin}${location.pathname}#clave=${Y.S.clave}`, 'Te invito a Los SeiKes, la app de nuestra finca. Abre este enlace en tu celular y toca Instalar:'),
   zoom(t) { const v = +t.dataset.v; v ? mapaP?.acercar(v) : mapaP?.todo(true); },
   ubicar(t) { const p = t.dataset.n && pot(+t.dataset.n); abrir({ tipo: 'ubicar', ...(t.dataset.id ? { z: t.dataset.id } : p?.zona ? { z: p.zona } : {}) }); },
   uEmpezar() { const c = cima(); c.intro = false; c.z = ZONAS().find(z => !c.r[z]) || c.z; pasoU(c); }, uNombre(t) { ponerU(cima(), +t.dataset.id); }, uOtro() { const c = cima(); c.otro = ''; pasoU(c); $('#uotro')?.focus(); }, uSaltar: () => sigueU(cima()), uFin() { const c = cima(); c.fin = true; c.otro = undefined; pasoU(c); }, uSigue() { const c = cima(); c.fin = false; c.z = ZONAS().find(z => !c.r[z]) || c.z; pasoU(c); },
@@ -619,7 +751,7 @@ const A = {
     if (ops.length) guardar(ops, Object.keys(c.r).length === ZONAS().length ? 'Listo, los potreros quedaron con su nombre' : 'Guardado. Puedes seguir después', Math.max(0, S.capas.length - 1)); else atras();
   }, cat: t => { S.cat = t.dataset.id; S.q = ''; const x = $('.chips').scrollLeft; vHato(); $('.chips').scrollLeft = x; recordar(); }, leido: () => { S.leido = true; pintar(); },
   registrar: () => abrir({ tipo: 'registrar' }), ficha: t => abrir({ tipo: 'ficha', id: t.dataset.id }), potrero: t => abrir({ tipo: 'potrero', n: +t.dataset.id }), atras,
-  form: t => empezar(t.dataset.f, t.dataset.id, t.dataset.n ? { n: t.dataset.n, ...(t.dataset.f === 'mover' ? { vuelve: 0 } : {}) } : {}),
+  form: t => empezar(t.dataset.f, t.dataset.id, t.dataset.v ? { tipo: t.dataset.v } : t.dataset.n ? { n: t.dataset.n, ...(t.dataset.f === 'mover' ? { vuelve: 0 } : {}) } : {}),
   marca(t) {
     const c = cima(), id = t.dataset.id; if (!VARIOS.includes(c.f)) { c.b.ids = [id]; if (c.f === 'parto') { c.b.raza = null; c.b.padre = ''; } abrir({ tipo: 'form', f: c.f, b: c.b }); return; }
     c.b.ids = c.b.ids.includes(id) ? c.b.ids.filter(x => x !== id) : [...c.b.ids, id]; repintarSel(c);
@@ -628,8 +760,29 @@ const A = {
   seguir: () => { const c = cima(); c.b.ids.sort((x, y) => E.animales.get(x).num - E.animales.get(y).num); abrir({ tipo: 'form', f: c.f, b: c.b }); },
   pon(t) { const b = cima().b; b[t.dataset.k] = t.dataset.v; if (t.dataset.k === 'viva') return repintar(); t.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === t)); vivo(); },
   prod(t) { const b = cima().b, p = t.dataset.id; b.items = b.items.some(i => i.p === p) ? b.items.filter(i => i.p !== p) : [...b.items, nuevoItem(p)]; repintar(); },
+  cada(t) { const b = cima().b, k = t.dataset.k, v = t.dataset.v; b.cada[k] = v === 'f' ? { f: proxDe(b, k) } : { m: +v }; repintar(); },
+  toca: t => abrir({ tipo: 'toca', id: t.dataset.id }), tocas: () => abrir({ tipo: 'tocas' }), tocaFecha() { const c = cima(); c.edita = !c.edita; repintar(); }, tocaFuera: () => cambiaProx(grupoToca(cima()), ''),
+  tocaGuarda() { const g = grupoToca(cima()), f = $('#toca-f').value; if (!f || f <= g.ultima) return tostada(`Tiene que ser después del ${D.fecha(g.ultima)}`); cambiaProx(g, f); },
+  tocaHecho() { const g = grupoToca(cima()), ids = [...g.ids]; empezar('tratamiento', ids.length === 1 ? ids[0] : '', { ids, items: g.productos.map(nuevoItem), vuelve: S.capas.length - 1 }); },
+  async avisar(t) { t.disabled = true; try { const p = await V.activar(avisosHoja().clave, S.quien); tostada(p === 'granted' ? 'Listo, este celular recibe los avisos' : p === 'denied' ? 'El celular no dio permiso. Se cambia en sus ajustes, en Notificaciones' : 'Sin permiso no pueden llegar'); if (p === 'granted') Y.sincronizar(); } catch { tostada('No se pudo activar. Revisa el internet e intenta otra vez'); } t.disabled = false; },
+  avisoNo() { try { localStorage.setItem('seikes.avisoNo', '1'); } catch { /* nada */ } pintar(); tostada('Cuando quieras, están en Cuentas y ajustes'); }, async avisoFuera(t) { t.disabled = true; await V.apagar().catch(() => {}); tostada('Este celular ya no recibe avisos'); Y.sincronizar(); },
+  trabajo(t) { verTrabajo(t.dataset.id); abrir({ tipo: 'trabajo', id: t.dataset.id }); }, trabajos: () => abrir({ tipo: 'trabajos' }), tipoL(t) { cima().b.tipo = t.dataset.v; repintar(); },
+  fotoL: t => pedirFoto(u => { cima().b.fotos.push({ url: u, r: t.dataset.v }); repintar(); }, 1280, 210000), borrarL() { const b = cima().b; guardar([{ t: 'borra', tabla: 'trabajos', id: b.id }], 'Trabajo borrado', Math.max(0, S.capas.findIndex(c => c.tipo === 'trabajo') < 0 ? b.vuelve : S.capas.findIndex(c => c.tipo === 'trabajo'))); },
+  dictar(t) {
+    if (voz) return voz.stop(); try { voz = new Habla(); } catch { return tostada('Usa el micrófono del teclado'); } voz.lang = 'es-EC'; voz.continuous = true;
+    voz.onresult = e => { const x = [...e.results].slice(e.resultIndex).filter(r => r.isFinal).map(r => r[0].transcript).join(' ').trim(), b = cima()?.b, d = $('#desc'); if (!x || !b || !d) return; b.desc = `${b.desc.trim()} ${x}`.trim(); d.value = b.desc; recordar(); };
+    voz.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') tostada(e.error === 'network' ? 'Para dictar hace falta internet. Usa el teclado' : 'No se pudo usar el micrófono'); }; voz.onend = () => { voz = null; $('.dic button')?.classList.remove('si'); }; t.classList.add('si'); voz.start();
+  },
+  tNuevo() { cima().nuevoT = ''; repintar(); $('#tnom').focus(); }, async tCrear(t) {
+    const c = cima(), n = (c.nuevoT || '').trim(); if (!n) return; if (FAMILIA.some(f => f[1].toLowerCase() === n.toLowerCase())) return tostada(`Ya hay alguien de la familia que se llama ${n}. Ponle también el apellido`); t.disabled = true;
+    try { const r = await Y.llamar({ accion: 'trabajador', nombre: n }); if (!r.ok) { t.disabled = false; return tostada({ repetido: 'Ya hay un trabajador con ese nombre', muchos: 'Ya hay ocho trabajadores' }[r.error] || 'No se pudo crear. Intenta otra vez'); } Y.S.base.trabajadores = r.trabajadores; delete c.nuevoT; repintar(); tostada('Listo. Ahora mándale su enlace'); } catch { t.disabled = false; tostada('Para esto hace falta internet'); }
+  },
+  async tEnviar(t) { const w = Y.S.base.trabajadores.find(x => x.id === t.dataset.id); compartir(`${location.origin}${location.pathname}#trabajo=${w.clave}`, `${w.nombre}, aquí puedes anotar tus trabajos de la finca. Abre este enlace en tu celular y toca Instalar:`); },
+  async tQuitar(t) { const c = cima(); if (c.quitaT !== t.dataset.id) { c.quitaT = t.dataset.id; return repintar(); } delete c.quitaT; t.disabled = true; try { const r = await Y.llamar({ accion: 'trabajador', quita: t.dataset.id }); if (r.ok) Y.S.base.trabajadores = r.trabajadores; repintar(); tostada('Ya no puede entrar. Sus trabajos quedan guardados'); } catch { repintar(); tostada('Para esto hace falta internet'); } },
+  tVer() { cerrarHasta(0); S.vista = Y.S.base?.trabajadores?.[0]?.nombre || 'Trabajador'; pintar(); scrollTo(0, 0); }, tSalir() { S.vista = ''; pintar(); scrollTo(0, 0); },
   todos: () => { cima().b.todos = true; repintar(); }, otro: () => { cima().b.otro = ''; repintar(); $('#otro').focus(); },
-  agregar() { const b = cima().b, p = (b.otro || '').trim(); if (!p) return; if (!E.productos.includes(p)) { D.registrar(E, [{ t: 'producto', v: p }]); anotar([{ t: 'producto', v: p }]); } if (!b.items.some(i => i.p === p)) b.items.push(nuevoItem(p)); delete b.otro; repintar(); },
+  queEs(t) { const b = cima().b, p = b.otro.trim(), v = t.dataset.v, m = p.charAt(0).toLowerCase() + p.slice(1); b.otro = v === 'vac' ? `Vacuna ${m}` : v === 'desp' ? `Desparasitante ${m}` : p; delete b.queEs; A.agregar(true); },
+  agregar(ya) { const b = cima().b, p = (b.otro || '').trim(); if (!p) return; if (ya !== true && !E.productos.includes(p) && !esVac(p) && !D.esDesparasitante(p)) { b.queEs = true; repintar(); return $('.capa:last-child .alerta.v')?.scrollIntoView({ block: 'center' }); } if (!E.productos.includes(p)) { D.registrar(E, [{ t: 'producto', v: p }]); anotar([{ t: 'producto', v: p }]); } if (!b.items.some(i => i.p === p)) b.items.push(nuevoItem(p)); delete b.otro; repintar(); },
   ml(t) { const b = cima().b, d = b.items[+t.dataset.n].d, k = t.dataset.t, x = num(d[k]), s = +t.dataset.v, p = x + s > 3 || (x > 3 && s < 0) ? 1 : .5; d[k] = String(Math.max(0, Math.round((x + s * p) * 2) / 2)); t.parentElement.querySelector('input').value = coma(d[k]); sincAj(b); vivo(); },
   guardar() { const c = cima(), r = GUARDA[c.f](c.b); if (r) guardar(r[0], r[1], c.b.vuelve); },
   borrar() { const b = cima().b, e = E.eventos.get(b.id), a = E.animales.get(e.animal), ops = [{ t: 'borra', tabla: 'eventos', id: b.id }]; if (e.tipo === 'Parto' && e.cria && sinUso(e.cria)) ops.push({ t: 'borra', tabla: 'animales', id: e.cria }); if (['Venta', 'Muerte'].includes(e.tipo) && !D.eventosDe(E, a.id).some(x => x.id !== e.id && ['Venta', 'Muerte'].includes(x.tipo))) ops.push({ t: 'animal', v: { ...a, estado: 'finca' } }); guardar(ops, 'Registro borrado', b.vuelve); },
@@ -652,6 +805,7 @@ const ENT = {
   quim: t => { const b = cima().b, q = t.dataset.id; b.q = t.checked ? [...b.q, q] : b.q.filter(x => x !== q); vivo(); },
   q: t => { S.q = t.value; rejilla(); recordar(); }, uotro: t => { cima().otro = t.value; },
   qe: t => { const c = cima(); c.q = t.value; $('#elegir').innerHTML = opciones(candidatos(c.f).filter(a => D.busca(E, a, c.q)), new Set(c.b.ids)); },
+  tnom: t => { cima().nuevoT = t.value; }, cadaf: t => { cima().b.cada[t.dataset.k] = { f: t.value }; vivo(); },
   dosis: t => { const b = cima().b; b.items[+t.dataset.n].d[t.dataset.t] = t.value; sincAj(b); vivo(); }, conc: t => { cima().b.items[+t.dataset.n].c = t.value; },
   aj: t => { ((cima().b.aj ??= {})[t.dataset.id] ??= {})[t.dataset.p] = t.value; vivo(); }, precio: t => { cima().b.precios[t.dataset.id] = t.value; vivo(); },
 };
@@ -662,14 +816,22 @@ document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; ({ uo
 document.addEventListener('toggle', e => { if (e.target.dataset?.t === 'uno') cima().b.uno = e.target.open; }, true);
 
 // ---------- portada y perfiles ----------
-const FAMILIA = [['mathews', 'Mathews'], ['adriana', 'Adriana'], ['byron', 'Byron'], ['david', 'David']]; // Jenny y Luis entran cuando estén sus retratos
-const cara = (id, t = '') => `<img src="graficos/p-${id}.webp" alt="${t}" width="320" height="320" decoding="async">`;
+// [id, nombre, cuánto baja su retrato para que el pasto le llegue al cuello]
+const FAMILIA = [['luis', 'Luis', -.01], ['jenny', 'Jenny', .02], ['adriana', 'Adriana', .07], ['david', 'David', -.015], ['byron', 'Byron', -.02], ['mathews', 'Mathews', .01]];
+const cara = id => `<img src="graficos/p-${id}-c.webp" alt="" width="192" height="192" decoding="async">`;
+const deLado = matchMedia('(orientation:landscape)');
+// ¿Quién eres?: la familia asoma del pasto de la foto de la finca. Vertical, tres surcos de dos; horizontal, uno de seis.
+function vQuien(q) {
+  const k = deLado.matches ? 6 : 2, filas = Array.from({ length: 6 / k }, (_, i) => FAMILIA.slice(i * k, i * k + k));
+  return `<div class="prado ${k === 6 ? 'ancho' : ''}"><div class="c-t"><h2 aria-live="polite">¿Quién eres?</h2><p>Toca tu retrato para entrar</p></div>${filas.map((f, i) => `<div class="surco">${f.map(([id, n, y], j) => `<button data-a="soy" data-id="${id}" aria-label="${n}" style="--y:${y};--o:${i * k + j}" ${q?.[0] === id ? 'aria-current="true"' : ''}><i><img src="graficos/p-${id}.webp" alt="" width="720" height="720" decoding="async"></i></button>`).join('')}<div class="pasto" style="--x:${[4, 52, 98][i]}%"></div>${f.map(([, n], j) => `<span class="c-n" aria-hidden="true" style="left:${(j + .5) / k * 100}%;--o:${i * k + j}">${n}</span>`).join('')}</div>`).join('')}</div>`;
+}
+const saludo = () => { const h = new Date().getHours(); return h < 5 || h >= 19 ? 'Buenas noches' : h < 12 ? 'Buenos días' : 'Buenas tardes'; };
+deLado.addEventListener('change', () => { if (portada.dataset.paso === 'perfil' && !$('.prado.ya')) pasoPortada('perfil'); });
 const portada = $('#portada'), quien = () => FAMILIA.find(f => f[1] === S.quien);
 function pasoPortada(p) {
   const q = quien(); portada.dataset.paso = p; document.body.classList.add('tapada'); portada.hidden = false;
-  portada.innerHTML = p === 'instalar' ? vInstalar() : p === 'bajando' ? `<div class="p-abajo p-baja"><p class="p-finca">Guardando las fotos y el mapa en este ${CELULAR ? 'celular' : 'equipo'}. Solo se hace una vez.</p><div class="barra-b" role="progressbar" aria-label="Avance"><i></i></div><p id="baja-t" role="status">Empezando…</p></div>` : p === 'clave' ? `<div class="p-abajo p-clave"><p class="p-finca">${Y.S.estado === 'clave' ? 'La clave de la familia cambió. Escribe la nueva.' : 'Escribe la clave de la familia. Son cuatro palabras y se pide una sola vez.'}</p><input class="en" id="clave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Clave de la familia" placeholder="palabra-palabra-palabra-palabra"><p id="clave-m" role="alert"></p><button class="btn entrar" data-a="conectar">Conectar</button></div>` : p === 'perfil'
-    ? `<div class="p-quien"><h2>¿Quién eres?</h2><p>Toca tu retrato para entrar.</p><div class="caras">${FAMILIA.map(([id, n]) => `<button data-a="soy" data-id="${id}" aria-label="${n}" ${q?.[0] === id ? 'aria-current="true"' : ''}>${cara(id)}</button>`).join('')}</div></div>`
-    : `<div class="p-abajo p-marca"><h1 class="marca"><span class="arete g">${ico('vaca')}</span><span>Los<br>SeiKes</span></h1><p class="p-finca">Finca Familia Morales Loor</p>${q ? `<button class="btn entrar" data-a="entrar">${cara(q[0])}Entrar como ${q[1]}</button><button class="p-otro" data-a="perfiles">Cambiar de perfil</button>` : '<button class="btn entrar" data-a="perfiles">Entrar</button>'}</div>`;
+  portada.innerHTML = p === 'instalar' ? vInstalar() : p === 'malo' ? '<div class="p-abajo p-clave"><p class="p-finca">Este enlace ya no funciona. Pide uno nuevo a la familia.</p></div>' : p === 'bajando' ? `<div class="p-abajo p-baja"><p class="p-finca">Guardando las fotos y el mapa en este ${CELULAR ? 'celular' : 'equipo'}. Solo se hace una vez.</p><div class="barra-b" role="progressbar" aria-label="Avance"><i></i></div><p id="baja-t" role="status">Empezando…</p></div>` : p === 'clave' ? `<div class="p-abajo p-clave"><p class="p-finca">${Y.S.estado === 'clave' ? 'La clave de la familia cambió. Escribe la nueva.' : 'Escribe la clave de la familia. Son cuatro palabras y se pide una sola vez.'}</p><input class="en" id="clave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Clave de la familia" placeholder="palabra-palabra-palabra-palabra"><p id="clave-m" role="alert"></p><button class="btn entrar" data-a="conectar">Conectar</button></div>` : p === 'perfil' ? vQuien(q)
+    : `<div class="p-abajo p-marca"><h1 class="marca"><span class="arete g">${ico('vaca')}</span><span>Los<br>SeiKes</span></h1><p class="p-finca">Finca Familia Morales Loor</p>${q ? `<button class="btn entrar con-c" data-a="entrar"><span class="e-c">${cara(q[0])}</span>Entrar como ${q[1]}</button><button class="p-otro" data-a="perfiles">Cambiar de perfil</button>` : '<button class="btn entrar" data-a="perfiles">Entrar</button>'}</div>`;
 }
 // ---------- instalar en el celular ----------
 let pideInstalar = null;
@@ -701,7 +863,7 @@ addEventListener('error', e => { const t = e.target, m = t.tagName === 'IMG' && 
 function entrar() {
   document.body.classList.remove('tapada'); portada.classList.add('sale'); setTimeout(() => { portada.hidden = true; portada.classList.remove('sale'); portada.innerHTML = ''; }, 420);
   S.visto = true; recordar(); $('#vista').focus({ preventScroll: true });
-  if (zonasLibres().length === Object.keys(GM.z).length && !S.luego && !S.capas.length) { S.luego = true; abrir({ tipo: 'ubicar', intro: true }); }
+  if (!trab() && zonasLibres().length === Object.keys(GM.z).length && !S.luego && !S.capas.length) { S.luego = true; abrir({ tipo: 'ubicar', intro: true }); }
 }
 
 // ---------- arranque ----------
@@ -710,8 +872,10 @@ async function arrancar(previo) {
   try { const [r, m] = await Promise.all([fetch('prueba/datos.json'), fetch('graficos/mapa.json')]); if (!r.ok || !m.ok) throw 0; base0 = await r.json(); GM = { img: 'graficos/mapa.webp', ...await m.json() }; } catch { $('.cargando').textContent = 'No se pudieron abrir los datos. Revisa la conexión y vuelve a cargar la página.'; return; }
   if (HOJA) {
     corte = ''; base0.fotos.forEach(k => FIJAS.set(`a${k}`, `prueba/fotos/${k}.webp`)); await Y.abrir(HOJA); await Q.abrir(); vigilarVersion(); rehacer(); ponerFotos();
-    const c = new URLSearchParams(location.hash.slice(1)).get('clave') || await leer('clavePorProbar');
+    const h = new URLSearchParams(location.hash.slice(1)), suyo = h.get('trabajo'), c = h.get('clave') || suyo || await leer('clavePorProbar');
+    if (h.get('clave') && esTrab()) await Y.soltar(); else if (suyo && Y.S.clave && !esTrab()) setTimeout(() => tostada('Ese enlace es para el celular del trabajador. Tú puedes ver su pantalla en Cuentas y ajustes'), 1200);
     if (c && !Y.S.clave && !(IPHONE && porInstalar())) try { if (await Y.conClave(c)) await escribir('clavePorProbar', undefined); } catch { await escribir('clavePorProbar', c); }
+    if (suyo && !Y.S.clave && navigator.onLine && !porInstalar()) return pasoPortada('malo');
     return seguir(previo);
   }
   cargarBase(base0); cambios = (await leer('prueba')) || []; try { D.registrar(E, cambios); } catch { cambios = []; cargarBase(base0); }
@@ -727,11 +891,12 @@ function seguir(previo) {
   const fresca = s && (previo?.tab || Date.now() - s.t < 18e5);
   if (s) { S.quien = FAMILIA.some(f => f[1] === s.quien) ? s.quien : ''; S.leido = !!s.leido; S.visto = !!s.visto; S.luego = !!s.luego; if (fresca) { S.tab = TABS_OK.includes(s.tab) ? s.tab : 'inicio'; S.cat = s.cat || 'finca'; S.q = s.q || ''; } }
   const viva = k => !/^a\d/.test(k) || E.animales.get(k)?.estado === 'finca'; if (E.animales.size && !viva(fondo)) ponerFondo(viva); // un animal vendido o muerto ya no sale de fondo
+  Q.P.soloT = esTrab();
   if (HOJA) { if (porInstalar()) return pasoPortada('instalar'); if (!Y.S.clave) return pasoPortada('clave'); if (!Q.listo(0)) return bajarPrimero(); }
-  if (HOJA && !enlazado) { enlazado = true; Y.sincronizar().then(bajarResto); addEventListener('online', () => Y.sincronizar().then(bajarResto)); document.addEventListener('visibilitychange', () => { if (!document.hidden) Y.sincronizar(); }); setInterval(() => { if (!document.hidden) Y.sincronizar(); }, 60000); }
+  if (HOJA && !enlazado) { enlazado = true; Y.sincronizar().then(bajarResto).then(verAvisos); addEventListener('online', () => Y.sincronizar().then(bajarResto).then(verAvisos)); document.addEventListener('visibilitychange', () => { if (!document.hidden) Y.sincronizar(); }); setInterval(() => { if (!document.hidden) Y.sincronizar(); }, 60000); }
   pintar();
   const pend = fresca ? s.capas || [] : [];
   for (const c of pend) { if (!CAPAS[c.tipo] || (c.id && c.tipo === 'ficha' && !E.animales.has(c.id)) || c.b?.ids?.some(i => !E.animales.has(i))) break; const p = S.capas.at(-1); if (c.b && p?.b && c.tipo === 'form' && p.tipo === 'elegir') c.b = p.b = c.b; abrir(c); }
-  if (S.capas.length || previo?.tab) { portada.hidden = true; document.body.classList.remove('tapada'); } else pasoPortada('portada');
+  if (S.capas.length || previo?.tab || esTrab()) { portada.hidden = true; document.body.classList.remove('tapada'); } else pasoPortada('portada');
 }
 const hot = globalThis.claude?.hot; hot?.snapshot?.(sesion); hot?.ready ? hot.ready(arrancar) : arrancar(hot?.data ?? {});

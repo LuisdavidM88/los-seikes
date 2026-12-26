@@ -1,8 +1,9 @@
 // Fotos, mapa y caras: llegan cifrados en paquetes. Se abren con la llave de la familia y quedan guardados en el celular para usarse sin señal.
+// Los paquetes marcados con t (las vistas de los potreros) van con otra llave, que sale de la de la familia: es la única que recibe el trabajador.
 const CAJA = 'seikes-fotos';
 export function crearPaquetes({ leer, escribir, alCambiar }) {
-  const P = { lista: [], puestos: {}, va: 0, de: 0 }, grande = matchMedia('(orientation:landscape) and (min-width:760px)'); let curso = null;
-  const faltan = (pri = 9) => P.lista.filter(p => p.pri <= pri && (!p.pc || grande.matches) && !P.puestos[p.n]);
+  const P = { lista: [], puestos: {}, va: 0, de: 0, soloT: false }, grande = matchMedia('(orientation:landscape) and (min-width:760px)'); let curso = null;
+  const faltan = (pri = 9) => P.lista.filter(p => p.pri <= pri && (!p.pc || grande.matches) && (!P.soloT || p.t) && !P.puestos[p.n]);
   const listo = (pri = 9) => P.lista.length > 0 && !faltan(pri).length;
   const mb = l => l.reduce((s, p) => s + p.b, 0);
   async function poner(p, llave) {
@@ -28,8 +29,9 @@ export function crearPaquetes({ leer, escribir, alCambiar }) {
     bajar(llaveHex, pri = 9) {
       if (curso) return curso.then(() => this.bajar(llaveHex, pri)); if (!faltan(pri).length) return Promise.resolve(false);
       curso = (async () => {
-        const llave = await crypto.subtle.importKey('raw', Uint8Array.from(llaveHex.match(/../g), x => parseInt(x, 16)), 'AES-GCM', false, ['decrypt']), l = faltan(pri); P.va = 0; P.de = mb(l); alCambiar('avance');
-        for (const p of l) { const va = P.va; await poner(p, llave); P.va = va + p.b; alCambiar('paquete'); } await limpiar(); return true;
+        const abre = b => crypto.subtle.importKey('raw', b, 'AES-GCM', false, ['decrypt']), cruda = Uint8Array.from(llaveHex.match(/../g), x => parseInt(x, 16)), llave = await abre(cruda), l = faltan(pri);
+        const llaveT = P.soloT ? llave : await abre(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', cruda, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), new TextEncoder().encode('trabajo'))); P.va = 0; P.de = mb(l); alCambiar('avance');
+        for (const p of l) { const va = P.va; await poner(p, p.t ? llaveT : llave); P.va = va + p.b; alCambiar('paquete'); } await limpiar(); return true;
       })().finally(() => { curso = null; });
       return curso;
     },
