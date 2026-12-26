@@ -225,7 +225,7 @@ function vPotreros() {
     <section class="sec"><h2>En descanso</h2><p>Los colores son los de tu hoja: verde con más de 35 días, naranja de 10 a 35 y rojo con menos de 10.</p><ul class="lista cols">${L.map(fila).join('')}</ul>
     <p class="pie-n">Según tus notas, la saboya se recupera en 40 a 50 días en época lluviosa y en 50 a 70 en sequía.</p></section></div></div>`;
   if (S.zona && !GM.z[S.zona]) S.zona = '';
-  mapaP = montarMapa($('#mapa'), GM, pines(S.zona), { toca: z => { S.zona = S.zona === z ? '' : z; infoZona(); }, margen: () => { const z = $('#zinfo'); return { a: 74, b: z ? z.offsetHeight + parseFloat(getComputedStyle(z).bottom) + 6 : 60, l: 14, r: 14 }; } });
+  mapaP = montarMapa($('#mapa'), GM, pines(S.zona), { toca: z => { S.zona = S.zona === z ? '' : z; infoZona(); }, margen: () => { const z = $('#zinfo'); return { a: ($('.sobre')?.offsetHeight || 94) - 20, b: z ? z.offsetHeight + parseFloat(getComputedStyle(z).bottom) + 6 : 60, l: 14, r: 14 }; } });
   infoZona(true);
 }
 function infoZona(primera) {
@@ -394,7 +394,7 @@ function vUbicar(c) {
   c.r ??= Object.fromEntries(E.potreros.filter(p => p.zona).map(p => [p.zona, p.n]));
   c.z ??= ZONAS().find(z => !c.r[z]) || ZONAS()[0];
   return { clase: 'ubicar', titulo: '¿Cuál es este potrero?', cuerpo: '<div class="mapa" id="mapaU"></div>', pie: pieUbicar(c), listo: el => {
-    mapaU = montarMapa($('#mapaU', el), GM, pinesU(c), { toca: z => { c.z = z; c.otro = undefined; c.fin = false; pasoU(c); }, margen: () => { const f = $('.p-pie', el); return lado.matches ? { a: 24, b: 24, l: 24, r: (f?.offsetWidth || 0) + 48 } : { a: 80, b: (f?.offsetHeight || 0) + 18, l: 14, r: 14 }; }, tapado: () => lado.matches ? 0 : Math.max(0, ($('.p-pie', el)?.offsetHeight || 0) - 34) });
+    mapaU = montarMapa($('#mapaU', el), GM, pinesU(c), { toca: z => { c.z = z; c.otro = undefined; c.fin = false; pasoU(c); }, margen: () => { const f = $('.p-pie', el); return lado.matches ? { a: 24, b: 24, l: 24, r: (f?.offsetWidth || 0) + 48 } : { a: ($('.p-cab', el)?.offsetHeight || 96) - 16, b: (f?.offsetHeight || 0) + 18, l: 14, r: 14 }; }, tapado: () => lado.matches ? 0 : Math.max(0, ($('.p-pie', el)?.offsetHeight || 0) - 34) });
     cabU(c); c.intro ? mapaU.todo(false) : mapaU.zona(c.z, false);
   } };
 }

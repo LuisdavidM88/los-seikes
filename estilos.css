@@ -235,7 +235,11 @@ body.tapada .vidrios,body.tapada .hoja{transform:translateY(70px);opacity:0}
 .capa.abajo{align-items:flex-end;justify-content:center}
 .capa.abajo .panel{height:auto;max-height:94%;width:min(100%,560px);border-radius:32px 32px 0 0;animation-name:sube;animation-duration:.26s}
 @keyframes sube{from{transform:translateY(46px);opacity:0}}
+/* En el iPhone, la app instalada va por debajo de la hora y la batería: se les deja una franja oscura, porque siempre salen en blanco. */
+.capa:not(.abajo):not(.ubicar):not(.ficha.potr) .panel{border-top:env(safe-area-inset-top,0px) solid var(--noche)}
+body::before{content:"";position:fixed;z-index:25;inset:0 0 auto;height:calc(env(safe-area-inset-top,0px)*1.2);background:linear-gradient(rgba(16,26,18,.68) 50%,transparent);pointer-events:none}
 .p-cab{display:flex;align-items:center;gap:12px;padding:12px 16px 8px}
+.ubicar .p-cab,.ficha.potr .p-cab{padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .p-cab h2{flex:1;font-size:25px;font-weight:700}
 .p-cab .redondo{background:var(--papel);color:var(--tinta);box-shadow:var(--sombra)}
 .p-cuerpo{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px 28px}
@@ -548,7 +552,7 @@ thead th{border-top:0;font-weight:500;color:var(--tinta2);font-size:15px;vertica
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- encuadrar una foto ---------- */
-.enc-c{position:fixed;z-index:60;inset:0;display:grid;place-items:center;overflow-y:auto;background:rgba(10,18,12,.94);color:#fff;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.enc-c{position:fixed;z-index:60;inset:0;display:grid;place-items:center;overflow-y:auto;background:rgba(10,18,12,.94);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
 .enc-d{width:min(100%,440px)}
 .enc-d h2{font-size:27px;font-weight:800}
 .enc-d p{margin:6px 0 16px;color:rgba(255,255,255,.86);line-height:1.38}
