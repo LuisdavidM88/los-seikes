@@ -593,6 +593,13 @@ i.med,.cal-g .med{background:var(--papel);color:var(--verde);box-shadow:inset 0 
 .cal-l{display:flex;flex-wrap:wrap;gap:6px 16px;margin:14px 6px 0;font-size:15px;color:var(--tinta2)}.cal-l span{display:inline-flex;align-items:center;gap:7px}.cal-l i{width:16px;height:16px;border-radius:50%}
 .j-c{line-height:1.4}.j-c button{font-weight:600;color:var(--verde);min-height:44px;padding-inline:6px}
 .lab-g.chica{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.lab-g.chica button{min-height:98px;border-radius:22px;padding:12px 4px 10px;gap:8px}.lab-g.chica .dib{width:44px;height:44px}.lab-g.chica .dib svg{width:25px;height:25px}.lab-g.chica b{font-size:16px}
+.cal-g em{position:absolute;right:0;top:0;width:14px;height:14px;border-radius:50%;background:#F59A1B;box-shadow:0 0 0 3px var(--papel)}i.ant{background:#F59A1B}
+.j-r{display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:12px;align-items:center;width:100%;text-align:start}.j-r b{display:block}.j-r .i{width:22px;height:22px}
+/* si no terminó: qué pasó y qué hizo después */
+.mot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.mot button{display:flex;align-items:center;gap:11px;min-height:66px;padding:9px 12px;border-radius:22px;background:var(--papel);box-shadow:var(--sombra);text-align:start}
+.mot .dib{flex:none;width:44px;height:44px}.mot .dib svg{width:25px;height:25px}.mot b{font-size:17px;font-weight:600;line-height:1.15}
+.mot button[aria-pressed=true]{background:var(--arete);color:#000}
 .con-u.ancho{display:block}
 .elegir.pocos{margin-top:4px}.elegir.pocos+small{margin-top:12px}
 

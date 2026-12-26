@@ -66,7 +66,7 @@ export const nuevoId = pre => pre + Date.now().toString(36) + (cuenta++).toStrin
 
 const TABLA = { animal: 'animales', evento: 'eventos', turno: 'turnos', fumigacion: 'fumigaciones', trabajo: 'trabajos', jornada: 'jornadas', pago: 'pagos' };
 // Un trabajo de fumigar también deja marcado el potrero, igual que lo hace la hoja.
-function fumigado(E, t, id) { if (t && t.tipo === 'Fumigar' && t.potrero && (t.quimicos || []).length) E.fumigaciones.set('f' + id, { ...E.fumigaciones.get('f' + id), id: 'f' + id, potrero: t.potrero, fecha: t.fecha, quimicos: [...t.quimicos], nota: t.desc || '', fotos: [], por: t.quien, trabajo: id }); else E.fumigaciones.delete('f' + id); }
+function fumigado(E, t, id) { if (t && t.tipo === 'Fumigar' && t.quedo !== 'no' && t.potrero && (t.quimicos || []).length) E.fumigaciones.set('f' + id, { ...E.fumigaciones.get('f' + id), id: 'f' + id, potrero: t.potrero, fecha: t.fecha, quimicos: [...t.quimicos], nota: [comoQuedo(t), t.desc].filter(Boolean).join('. '), fotos: [], por: t.quien, trabajo: id }); else E.fumigaciones.delete('f' + id); }
 // Aplica un cambio y devuelve el cambio contrario, que sirve para deshacer.
 export function aplicar(E, op) {
   if (op.t === 'borra') {
@@ -219,7 +219,12 @@ export function textoAviso(E, p) {
 export const LABORES = ['Guadañar', 'Fumigar', 'Motosierra', 'Cercas', 'Sembrar'];
 export const nombreLabor = t => ({ 'Motosierra': 'Trabajo con motosierra', 'Cercas': 'Arreglo de cercas' })[t] || t;
 export const dondeFue = (E, t) => t.potrero ? nombrePotrero(E.potreros.find(p => p.n === t.potrero) || { n: t.potrero }) : t.lugar || '';
-export const textoTrabajo = (E, t) => nombreLabor(t.tipo) + (dondeFue(E, t) ? ` en ${dondeFue(E, t)}` : '') + (t.desc ? `. ${t.desc.length > 90 ? t.desc.slice(0, 88).trim() + '…' : t.desc}` : '');
+// Si no lo terminó: quedo es 'medias' o 'no' (ni lo empezó), porque es lo que pasó y luego es 'fue' (se fue) u 'otra' (se puso a hacer otra cosa).
+export const MOTIVOS = ['Llovió', 'Se hizo tarde', 'Se dañó la máquina'];
+export const baja = s => s.charAt(0).toLowerCase() + s.slice(1);
+export const comoQuedo = t => !t.quedo ? '' : (t.quedo === 'no' ? 'Sin empezar' : 'A medias') + (t.porque ? `, ${baja(t.porque)}` : '');
+export const porqueQuedo = t => !t.quedo ? '' : `${t.quedo === 'no' ? 'No se empezó' : 'Quedó a medias'}${!t.porque ? '' : MOTIVOS.includes(t.porque) ? ` porque ${baja(t.porque)}` : `: ${baja(t.porque)}`}.${t.luego === 'fue' ? ' Después se fue.' : t.luego === 'otra' ? ' Después hizo otra cosa.' : ''}`;
+export const textoTrabajo = (E, t) => nombreLabor(t.tipo) + (dondeFue(E, t) ? ` en ${dondeFue(E, t)}` : '') + (t.quedo ? `. ${comoQuedo(t)}` : '') + (t.desc ? `. ${t.desc.length > 90 ? t.desc.slice(0, 88).trim() + '…' : t.desc}` : '');
 export const trabajosDe = E => [...E.trabajos.values()].sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : a.id < b.id ? 1 : -1);
 
 // ---------- días trabajados y pagos ----------
@@ -236,6 +241,9 @@ export function diasDe(E, quien) {
   for (const p of E.pagos.values()) if (p.quien === quien) for (const [f, v] of p.dias || []) Object.assign(pon(f), { v, pago: p.id });
   return [...M.values()].sort((a, b) => a.fecha < b.fecha ? -1 : 1);
 }
+// Un día en que se fue sin terminar cuenta completo, pero queda marcado hasta que la familia diga cómo cuenta.
+export const seFue = d => (d?.trabajos || []).find(t => t.quedo && t.luego === 'fue');
+export const porDecidir = d => !!d && d.v === 1 && !d.j && !d.pago && !!seFue(d);
 export const porPagar = (E, quien, ref = hoy()) => diasDe(E, quien).filter(d => !d.pago && d.v > 0 && d.fecha <= ref);
 export const CADA_PAGO = { semana: 7, dos: 14 };
 const finDeMes = f => sumar(sumarMeses(`${f.slice(0, 8)}01`, 1), -1), quincena = f => f.slice(8) <= '15' ? `${f.slice(0, 8)}15` : finDeMes(f); // el 15 o el último del mes, desde ese día en adelante
