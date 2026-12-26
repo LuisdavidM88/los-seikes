@@ -505,7 +505,7 @@ details[open] summary::after{transform:rotate(225deg) translate(-3px,-3px)}
 
 /* ---------- trabajos ---------- */
 .min{display:block;width:52px;height:52px;border-radius:16px;overflow:hidden;background:var(--suave)}.min img{width:100%;height:100%;object-fit:cover}
-.menu{grid-template-columns:repeat(6,minmax(0,1fr))}.menu li{grid-column:span 2}.menu li:nth-child(n+10){grid-column:span 3}.menu li:nth-child(10):last-child{grid-column:1/-1}.menu li:nth-child(n+10) button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:76px;padding:10px 12px;text-align:start}.menu li:nth-child(n+10) .dib{width:46px;height:46px}.menu li:nth-child(n+10) .dib svg{width:26px;height:26px}
+.menu{grid-template-columns:repeat(6,minmax(0,1fr))}.menu li{grid-column:span 2}.menu:not(:has(li:nth-child(12))) li:nth-child(n+10){grid-column:span 3}.menu:not(:has(li:nth-child(12))) li:nth-child(10):last-child{grid-column:1/-1}.menu:not(:has(li:nth-child(12))) li:nth-child(n+10) button{display:flex;align-items:center;justify-content:center;gap:12px;min-height:76px;padding:10px 12px;text-align:start}.menu:not(:has(li:nth-child(12))) li:nth-child(n+10) .dib{width:46px;height:46px}.menu:not(:has(li:nth-child(12))) li:nth-child(n+10) .dib svg{width:26px;height:26px}
 .fl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fl>*{position:relative;aspect-ratio:4/3;border-radius:22px}
 .fl .nueva{display:grid;place-items:center;align-content:center;gap:4px;background:var(--papel);box-shadow:inset 0 0 0 2px var(--linea);font-size:18px;font-weight:600}.fl .nueva svg{width:32px;height:32px;color:var(--verde)}
@@ -600,6 +600,16 @@ i.med,.cal-g .med{background:var(--papel);color:var(--verde);box-shadow:inset 0 
 .mot button{display:flex;align-items:center;gap:11px;min-height:66px;padding:9px 12px;border-radius:22px;background:var(--papel);box-shadow:var(--sombra);text-align:start}
 .mot .dib{flex:none;width:44px;height:44px}.mot .dib svg{width:25px;height:25px}.mot b{font-size:17px;font-weight:600;line-height:1.15}
 .mot button[aria-pressed=true]{background:var(--arete);color:#000}
+/* por hacer: el lugar en foto, con el dibujo de la labor en la esquina */
+.lab-g button[aria-pressed=true]{background:var(--arete);color:#000}.sec>.lab-g{margin-top:14px}
+.h-f{position:relative;display:block;width:64px;height:64px}.h-f img{width:100%;height:100%;object-fit:cover;border-radius:18px}
+.h-f .dib{position:absolute;right:-7px;bottom:-6px;width:32px;height:32px;box-shadow:0 0 0 3px var(--papel)}.h-f .dib svg{width:19px;height:19px}
+.ult.hac button{grid-template-columns:64px minmax(0,1fr) auto;gap:16px}.hac>li>button>.dib{width:64px;height:64px}.hac>li>button>.dib svg{width:32px;height:32px}.hac .i{width:22px;height:22px}.hac .aviso-a{font-weight:600}
+.ult.gr button{grid-template-columns:78px minmax(0,1fr) 22px;padding-block:13px}.gr .h-f,.gr>li>button>.dib{width:78px;height:78px}.gr .h-f .dib{width:38px;height:38px}.gr .h-f .dib svg{width:22px;height:22px}.gr b{font-size:20px;font-weight:700}.gr .sub{font-size:16px}
+.h-v{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}.h-v>img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px}.h-v>.dib{width:76px;height:76px}.h-v>.dib svg{width:38px;height:38px}.h-v:has(>.dib){grid-template-columns:76px minmax(0,1fr)}
+.h-v b{display:block;font-size:20px;line-height:1.15}.h-v p{line-height:1.38}.h-v b+p{margin-top:3px}
+.h-e{margin:0 0 20px}.h-e b+p,.h-e p+p{margin-top:2px}
+.h-s{grid-template-columns:88px minmax(0,1fr) auto;margin-bottom:0}.h-s img{width:88px;aspect-ratio:4/3;object-fit:cover;border-radius:16px}.h-s .dib{width:56px;height:56px;margin-inline:auto}
 .con-u.ancho{display:block}
 .elegir.pocos{margin-top:4px}.elegir.pocos+small{margin-top:12px}
 

@@ -42,35 +42,37 @@ export function edad(nac, ref = hoy()) {
 }
 export function hace(iso, ref = hoy()) {
   const d = dias(iso, ref);
-  if (d === 0) return 'hoy';
+  if (d === 0) return 'hoy'; if (d === 1 && ref === hoy()) return 'ayer';
   if (d < 0) return `en ${n(-d, 'día', 'días')}`;
   return `hace ${n(d, 'día', 'días')}`;
 }
 export const dinero = v => '$' + Number(v).toLocaleString('es-EC', { minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 });
 
 // ---------- estado ----------
-export const crearEstado = () => ({ animales: new Map(), eventos: new Map(), turnos: new Map(), fumigaciones: new Map(), trabajos: new Map(), jornadas: new Map(), pagos: new Map(), trabajadores: [], potreros: [], quimicos: [], productos: [], razas: [], fotos: new Map() });
+export const crearEstado = () => ({ animales: new Map(), eventos: new Map(), turnos: new Map(), fumigaciones: new Map(), trabajos: new Map(), jornadas: new Map(), pagos: new Map(), encargos: new Map(), trabajadores: [], potreros: [], quimicos: [], productos: [], razas: [], fotos: new Map() });
 export function cargar(E, d) {
   E.animales = new Map(d.animales.map(a => [a.id, { ...a }]));
   E.eventos = new Map(d.eventos.map(e => [e.id, { ...e }]));
   E.turnos = new Map(d.turnos.map(t => [t.id, { ...t }]));
   E.fumigaciones = new Map((d.fumigaciones || []).map(f => [f.id, { ...f }])); E.trabajos = new Map((d.trabajos || []).map(t => [t.id, { ...t }]));
-  E.jornadas = new Map((d.jornadas || []).map(j => [j.id, { ...j }])); E.pagos = new Map((d.pagos || []).map(p => [p.id, { ...p }])); E.trabajadores = (d.trabajadores || []).map(w => ({ ...w })); E.quimicos = [...(d.quimicos || [])];
+  E.jornadas = new Map((d.jornadas || []).map(j => [j.id, { ...j }])); E.pagos = new Map((d.pagos || []).map(p => [p.id, { ...p }])); E.encargos = new Map((d.encargos || []).map(e => [e.id, { ...e }])); E.trabajadores = (d.trabajadores || []).map(w => ({ ...w })); E.quimicos = [...(d.quimicos || [])];
   E.potreros = d.potreros.map(p => ({ ...p })); E.productos = [...d.productos]; E.razas = [...d.razas];
   return E;
 }
-export const volcar = E => ({ animales: [...E.animales.values()], eventos: [...E.eventos.values()], turnos: [...E.turnos.values()], fumigaciones: [...E.fumigaciones.values()], trabajos: [...E.trabajos.values()], jornadas: [...E.jornadas.values()], pagos: [...E.pagos.values()], trabajadores: E.trabajadores, quimicos: E.quimicos, potreros: E.potreros, productos: E.productos, razas: E.razas });
+export const volcar = E => ({ animales: [...E.animales.values()], eventos: [...E.eventos.values()], turnos: [...E.turnos.values()], fumigaciones: [...E.fumigaciones.values()], trabajos: [...E.trabajos.values()], jornadas: [...E.jornadas.values()], pagos: [...E.pagos.values()], encargos: [...E.encargos.values()], trabajadores: E.trabajadores, quimicos: E.quimicos, potreros: E.potreros, productos: E.productos, razas: E.razas });
 
 let cuenta = 0;
 export const nuevoId = pre => pre + Date.now().toString(36) + (cuenta++).toString(36) + Math.random().toString(36).slice(2, 6);
 
-const TABLA = { animal: 'animales', evento: 'eventos', turno: 'turnos', fumigacion: 'fumigaciones', trabajo: 'trabajos', jornada: 'jornadas', pago: 'pagos' };
+const TABLA = { animal: 'animales', evento: 'eventos', turno: 'turnos', fumigacion: 'fumigaciones', trabajo: 'trabajos', jornada: 'jornadas', pago: 'pagos', encargo: 'encargos' };
 // Un trabajo de fumigar también deja marcado el potrero, igual que lo hace la hoja.
 function fumigado(E, t, id) { if (t && t.tipo === 'Fumigar' && t.quedo !== 'no' && t.potrero && (t.quimicos || []).length) E.fumigaciones.set('f' + id, { ...E.fumigaciones.get('f' + id), id: 'f' + id, potrero: t.potrero, fecha: t.fecha, quimicos: [...t.quimicos], nota: [comoQuedo(t), t.desc].filter(Boolean).join('. '), fotos: [], por: t.quien, trabajo: id }); else E.fumigaciones.delete('f' + id); }
+// La hoja cierra un encargo cuando ve el trabajo hecho. Si ese trabajo se borra o pasa a estar a medias, vuelve a quedar por hacer.
+function reabre(E, id) { const t = E.trabajos.get(id); if (!t || t.quedo) for (const e of [...E.encargos.values()]) if (e.con === id) E.encargos.set(e.id, { ...e, hecho: '', con: '' }); }
 // Aplica un cambio y devuelve el cambio contrario, que sirve para deshacer.
 export function aplicar(E, op) {
   if (op.t === 'borra') {
-    const T = E[op.tabla], v = T.get(op.id); T.delete(op.id); if (op.tabla === 'trabajos') fumigado(E, null, op.id);
+    const T = E[op.tabla], v = T.get(op.id); T.delete(op.id); if (op.tabla === 'trabajos') { fumigado(E, null, op.id); reabre(E, op.id); }
     return v ? { t: Object.keys(TABLA).find(k => TABLA[k] === op.tabla), v } : null;
   }
   if (op.t === 'foto') { const antes = E.fotos.get(op.id) || ''; op.url ? E.fotos.set(op.id, op.url) : E.fotos.delete(op.id); return { t: 'foto', id: op.id, url: antes }; }
@@ -79,7 +81,7 @@ export function aplicar(E, op) {
   if (op.t === 'quimico') { if (!E.quimicos.includes(op.v)) E.quimicos.push(op.v); return null; }
   if (op.t === 'producto') { if (!E.productos.includes(op.v)) E.productos.push(op.v); return null; }
   const tabla = TABLA[op.t], T = E[tabla], antes = T.get(op.v.id);
-  T.set(op.v.id, { ...op.v }); if (op.t === 'trabajo') fumigado(E, op.v, op.v.id);
+  T.set(op.v.id, { ...op.v }); if (op.t === 'trabajo') { fumigado(E, op.v, op.v.id); reabre(E, op.v.id); }
   return antes ? { t: op.t, v: antes } : { t: 'borra', tabla, id: op.v.id };
 }
 export function registrar(E, ops) { return ops.map(o => aplicar(E, o)).filter(Boolean).reverse(); }
@@ -227,9 +229,24 @@ export const porqueQuedo = t => !t.quedo ? '' : `${t.quedo === 'no' ? 'No se emp
 export const textoTrabajo = (E, t) => nombreLabor(t.tipo) + (dondeFue(E, t) ? ` en ${dondeFue(E, t)}` : '') + (t.quedo ? `. ${comoQuedo(t)}` : '') + (t.desc ? `. ${t.desc.length > 90 ? t.desc.slice(0, 88).trim() + '…' : t.desc}` : '');
 export const trabajosDe = E => [...E.trabajos.values()].sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : a.id < b.id ? 1 : -1);
 
+// ---------- por hacer: lo que la familia encarga y lo que quedó a medias ----------
+const limpio = s => plano(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''), sitio = t => t.potrero ? `p${t.potrero}` : limpio(t.lugar);
+const igualT = (a, b) => limpio(a.tipo) === limpio(b.tipo) && sitio(a) === sitio(b), sirve = (t, e) => limpio(t.tipo) === limpio(e.tipo) && (!sitio(e) || sitio(t) === sitio(e)); // a un encargo sin lugar le sirve en cualquier parte
+const horaId = id => { const x = parseInt(String(id).slice(1, 9), 36); return x > 15e11 && x < 3e12 ? x : 0; }; // cada código lleva la hora en que se creó
+const masNuevo = (a, b) => a.fecha !== b.fecha ? a.fecha > b.fecha : a.id > b.id;
+const cubre = (t, e) => sirve(t, e) && (t.fecha > e.fecha || (t.fecha === e.fecha && (!horaId(t.id) || !horaId(e.id) || horaId(t.id) > horaId(e.id)))); // es el mismo trabajo, y de después del encargo
+const tocado = e => e.medias && e.medias.fecha > e.fecha ? e.medias.fecha : e.fecha;
+// Un encargo sale hasta que haya un trabajo igual ya terminado. Un trabajo a medias sale hasta que se anote otro igual después, o hasta que digan que ya no hace falta (queda como un encargo con el código x + el del trabajo).
+export function porHacer(E, quien, ref = hoy()) {
+  const T = [...E.trabajos.values()], X = [...E.encargos.values()], dejados = new Set(X.filter(e => e.id[0] === 'x').map(e => e.id.slice(1)));
+  const L = X.filter(e => e.id[0] !== 'x' && !e.hecho && (!quien || !e.para || e.para === quien) && !T.some(t => !t.quedo && cubre(t, e))).map(e => ({ ...e, medias: T.filter(t => t.quedo && cubre(t, e)).sort((a, b) => masNuevo(a, b) ? -1 : 1)[0] || null }));
+  const M = T.filter(t => t.quedo && (!quien || t.quien === quien) && !dejados.has(t.id) && dias(t.fecha, ref) <= 45 && !T.some(x => x.id !== t.id && igualT(x, t) && masNuevo(x, t)) && !L.some(e => sirve(t, e))).map(t => ({ id: `x${t.id}`, fecha: t.fecha, para: t.quien, tipo: t.tipo, potrero: t.potrero, lugar: t.lugar, nota: '', por: '', hecho: '', con: '', medias: t, suelto: true }));
+  return [...L, ...M].sort((a, b) => tocado(a) !== tocado(b) ? tocado(a) < tocado(b) ? 1 : -1 : a.id < b.id ? 1 : -1);
+}
+
 // ---------- días trabajados y pagos ----------
 // Cada día con algún trabajo anotado cuenta como un día completo. La familia puede cambiarlo a medio (0.5), quitarlo (0) o agregar uno sin trabajo anotado.
-export const idJornada = (quien, f) => `j${f}~${plano(quien).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+export const idJornada = (quien, f) => `j${f}~${limpio(quien)}`;
 export const sumaDias = l => l.reduce((s, d) => s + d.v, 0);
 export const cuantosDias = v => { const e = Math.floor(v); return v === .5 ? 'medio día' : n(e, 'día', 'días') + (e === v ? '' : ' y medio'); };
 export const diaCorto = f => `${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][new Date(utc(f)).getUTCDay()]} ${corta(f)}`;
@@ -311,6 +328,10 @@ export function recientes(E, cuantos = 5) {
   for (const t of E.turnos.values()) mete(t.ingreso + 'Potrero' + t.id, t.ingreso, 'Potrero', t);
   for (const p of E.pagos.values()) mete(p.fecha + 'Pago' + p.id, p.fecha, 'Pago', p);
   return [...G.values()].sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0).slice(0, cuantos);
+}
+export function pagadoPorAno(E) { // lo que se le ha pagado a los trabajadores cada año
+  const Y = {}; for (const p of E.pagos.values()) { if (!p.fecha) continue; const r = Y[p.fecha.slice(0, 4)] ??= { usd: 0, dias: 0, quienes: [] }; r.usd += Number(p.valor) || 0; r.dias += (p.dias || []).reduce((t, x) => t + x[1], 0); if (p.quien && !r.quienes.includes(p.quien)) r.quienes.push(p.quien); }
+  return Object.entries(Y).sort((a, b) => b[0] - a[0]).map(([ano, r]) => ({ ano, ...r }));
 }
 export function porAno(E) {
   const Y = {}; const y = f => (Y[f.slice(0, 4)] ??= { nac: 0, ven: 0, usd: 0, sinPrecio: 0, mue: 0 });
