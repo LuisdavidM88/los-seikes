@@ -6,6 +6,10 @@ export function crearPaquetes({ leer, escribir, alCambiar }) {
   const faltan = (pri = 9) => P.lista.filter(p => p.pri <= pri && (!p.pc || grande.matches) && (!P.soloT || p.t) && !P.puestos[p.n]);
   const listo = (pri = 9) => P.lista.length > 0 && !faltan(pri).length;
   const mb = l => l.reduce((s, p) => s + p.b, 0);
+  // los que el celular guardó con una versión anterior y en esta ya cambiaron
+  const viejos = () => { const hoy = new Set(P.lista.map(p => p.n)); return Object.keys(P.puestos).filter(n => !hoy.has(n)); };
+  // ¿Alcanza para entrar? Si la app ya estaba completa y solo cambió algo, entra con lo que tiene aunque no haya señal: lo nuevo baja solo después.
+  const entra = () => P.lista.length > 0 && faltan(0).length <= viejos().length;
   async function poner(p, llave) {
     // si pasan 45 segundos sin recibir nada, se corta: con señal débil es mejor reintentar que quedarse esperando
     const corte = new AbortController(), partes = [], base = P.va; let k = 0, reloj; const vivo = () => { clearTimeout(reloj); reloj = setTimeout(() => corte.abort(), 45000); }; vivo();
@@ -20,11 +24,11 @@ export function crearPaquetes({ leer, escribir, alCambiar }) {
   }
   // lo que quedó de una versión anterior y ya no se usa
   async function limpiar() {
-    const hoy = new Set(P.lista.map(p => p.n)), viejos = Object.keys(P.puestos).filter(n => !hoy.has(n)); if (!viejos.length || faltan().length) return;
-    const usan = new Set(P.lista.flatMap(p => P.puestos[p.n] || [])), C = await caches.open(CAJA); for (const n of viejos) { for (const r of P.puestos[n]) if (!usan.has(r)) await C.delete(new URL(r, document.baseURI).href); delete P.puestos[n]; } await escribir('paquetes', P.puestos);
+    const sobran = viejos(); if (!sobran.length || faltan().length) return;
+    const usan = new Set(P.lista.flatMap(p => P.puestos[p.n] || [])), C = await caches.open(CAJA); for (const n of sobran) { for (const r of P.puestos[n]) if (!usan.has(r)) await C.delete(new URL(r, document.baseURI).href); delete P.puestos[n]; } await escribir('paquetes', P.puestos);
   }
   return {
-    P, faltan, listo, mb: pri => mb(faltan(pri)) / 1048576,
+    P, faltan, listo, entra, viejos, mb: pri => mb(faltan(pri)) / 1048576,
     async abrir() {
       P.puestos = (await leer('paquetes')) || {}; try { P.lista = await (await fetch('paq/lista.json')).json(); } catch { P.lista = []; }
       if (Object.keys(P.puestos).length) try { if (!await caches.has(CAJA)) { P.puestos = {}; await escribir('paquetes', undefined); } } catch { /* el navegador no deja guardar */ }

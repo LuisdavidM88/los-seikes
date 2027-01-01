@@ -220,7 +220,7 @@ export function textoAviso(E, p) {
 // ---------- trabajos de la finca ----------
 export const LABORES = ['Guadañar', 'Fumigar', 'Motosierra', 'Cercas', 'Sembrar'];
 export const nombreLabor = t => ({ 'Motosierra': 'Trabajo con motosierra', 'Cercas': 'Arreglo de cercas' })[t] || t;
-export const dondeFue = (E, t) => t.potrero ? nombrePotrero(E.potreros.find(p => p.n === t.potrero) || { n: t.potrero }) : t.lugar || '';
+export const dondeFue = (E, t) => t.potrero ? nombrePotrero(E, E.potreros.find(p => p.n === t.potrero) || { n: t.potrero }) : t.lugar || '';
 // Si no lo terminó: quedo es 'medias' o 'no' (ni lo empezó), porque es lo que pasó y luego es 'fue' (se fue) u 'otra' (se puso a hacer otra cosa).
 export const MOTIVOS = ['Llovió', 'Se hizo tarde', 'Se dañó la máquina'];
 export const baja = s => s.charAt(0).toLowerCase() + s.slice(1);
@@ -296,11 +296,11 @@ export function avisosNuevos(E, ref, avisado) {
 }
 
 // ---------- potreros ----------
-// El nombre solo se muestra cuando alguien de la familia ya dijo cuál es (en el mapa o escribiéndolo).
-export const nombrePotrero = p => !p ? '' : p.nombre && (p.zona || p.editado) ? p.nombre : `Potrero ${p.n}`;
-export const conNumero = p => !p ? '' : p.nombre && (p.zona || p.editado) ? `${p.n}, ${p.nombre}` : String(p.n);
+// Los nombres solo se muestran cuando la familia ya empezó a decir cuál es cada uno (en el mapa o escribiéndolo). Desde ahí salen todos, también los que no tienen lugar en el mapa.
+export const ubicados = E => E.potreros.some(p => p.zona || p.editado);
+export const nombrePotrero = (E, p) => !p ? '' : p.nombre && ubicados(E) ? p.nombre : `Potrero ${p.n}`;
 export const potreroEn = (E, zona) => E.potreros.find(p => p.zona === zona) || null;
-export const siguientePotrero = E => Math.max(0, ...E.potreros.map(p => p.n)) + 1;
+export const siguientePotrero = E => Math.max(0, ...E.potreros.map(p => p.n), ...[E.turnos, E.fumigaciones, E.trabajos, E.encargos].flatMap(M => [...M.values()].map(x => +x.potrero || 0))) + 1; // nunca repite el número de uno que se quitó y dejó registros
 export const turnosDe = (E, k) => [...E.turnos.values()].filter(t => t.potrero === k).sort((a, b) => a.ingreso < b.ingreso ? 1 : -1);
 export const turnoActual = E => [...E.turnos.values()].filter(t => !t.salida).sort((a, b) => a.ingreso < b.ingreso ? 1 : -1)[0] || null;
 export function descanso(E, k, ref = hoy()) {

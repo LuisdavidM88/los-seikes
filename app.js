@@ -160,7 +160,7 @@ function vInicio() {
   <div class="hoja"><div class="zona">
     ${S.leido || HOJA ? '' : `<div class="nota-prueba"><p>Estás probando con los datos del ${D.fecha(corte)}. Lo que registres aquí todavía no llega a tu hoja de Google.</p><button data-a="leido">Entendido</button></div>`}
     ${libres && libres === Object.keys(GM.z).length ? `<button class="ubica" data-a="ubicar"><span><b>¿Cuál es cada potrero?</b>Elige su nombre en el mapa. Se hace una sola vez.</span>${ico('sigue')}</button>` : ''}
-    <section class="donde"><div class="d-img" style="--img:url(${vistaPotrero(p, true) || 'graficos/cab-hato.webp'})"></div><div class="d-pie"><div><p>${t ? 'El ganado está en' : 'El ganado no está asignado a un potrero'}</p>${t ? `<h2>${esc(D.nombrePotrero(p))}</h2><p>${d > D.PASTOREO.rojo ? `<b class="punto rojo">${D.n(d, 'día', 'días')} ahí</b>` : `<b class="punto verde">${D.n(d, 'día', 'días')} ahí</b>`} <span>desde el ${D.fecha(t.ingreso)}</span></p>` : ''}</div><button class="btn" data-a="form" data-f="mover">Mover</button></div></section>
+    <section class="donde"><div class="d-img" style="--img:url(${vistaPotrero(p, true) || 'graficos/cab-hato.webp'})"></div><div class="d-pie"><div><p>${t ? 'El ganado está en' : 'El ganado no está asignado a un potrero'}</p>${t ? `<h2>${esc(nomP(p))}</h2><p>${d > D.PASTOREO.rojo ? `<b class="punto rojo">${D.n(d, 'día', 'días')} ahí</b>` : `<b class="punto verde">${d < 1 ? 'Entró hoy' : `${D.n(d, 'día', 'días')} ahí`}</b>`} ${d < 1 ? '' : `<span>desde el ${D.fecha(t.ingreso)}</span>`}</p>` : ''}</div><button class="btn" data-a="form" data-f="mover">Mover</button></div></section>
     ${toca ? dt : ''}
     ${estadoAviso() === 'puede' && !avisoLuego() ? `<div class="avisa"><span class="dib">${ico('campana')}</span><div><b>Avisos en este celular</b><p>Te llegan aunque la app esté cerrada: partos cerca, vacunas y desparasitación.</p><p class="a-b"><button class="btn si" data-a="avisar">Activar avisos</button><button data-a="avisoNo">Ahora no</button></p></div></div>` : ''}
     ${L.length ? `<section class="sec"><div class="sec-t"><h2>Partos por confirmar</h2><button data-a="tab" data-id="partos">Ver todos</button></div><div class="tira">${L.slice(0, 8).map(({ a, p }) => `<button class="aten" data-a="ficha" data-id="${a.id}"><span class="cir">${imagen(a, 'c')}</span>${arete(a, 'c')}<b>${nom(a)}</b><span class="sub">${sinAno(p.fecha)}</span><span class="pil ${p.faltan < 0 ? 'rojo' : 'ambar'}">${p.faltan < 0 ? `${p.faltan === -1 ? 'Pasó' : 'Pasaron'} ${D.n(-p.faltan, 'día', 'días')}` : p.faltan ? `${p.faltan === 1 ? 'Falta' : 'Faltan'} ${D.n(p.faltan, 'día', 'días')}` : 'Es hoy'}</span></button>`).join('')}</div></section>` : ''}
@@ -175,7 +175,7 @@ function vInicio() {
 const DIBUJO = { Pago: 'pago', Tratamiento: 'tratamiento', Vacuna: 'tratamiento', Parto: 'parto', 'Pérdida': 'muerte', Monta: 'monta', Venta: 'venta', Muerte: 'muerte', Nota: 'nota', Potrero: 'mover', 'Fumigación': 'fumigar' };
 function resumen({ tipo, lista: l }) {
   const a = E.animales.get(l[0].animal), k = new Set(l.map(e => e.animal || e.id)).size, uno = a ? nom(a) : '';
-  return { Pago: `Se le pagó a ${esc(l[0].quien)}`, Tratamiento: k > 1 ? `Tratamiento a ${k} animales` : `Tratamiento a ${uno}`, Vacuna: k > 1 ? `Vacuna a ${k} animales` : `Vacuna a ${uno}`, Parto: k > 1 ? `${k} partos` : `Parió ${uno}`, 'Pérdida': `${uno} perdió la cría`, Monta: k > 1 ? `${k} montas` : `Monta de ${uno}`, Venta: k > 1 ? `Se vendieron ${k} animales` : `Se vendió ${uno}`, Muerte: k > 1 ? `Murieron ${k} animales` : `Murió ${uno}`, Nota: k > 1 ? `${k} notas` : `Nota de ${uno}`, Potrero: `El ganado pasó a ${esc(D.nombrePotrero(pot(l[0].potrero)))}`, 'Fumigación': `Se fumigó ${esc(D.nombrePotrero(pot(l[0].potrero)))}` }[tipo];
+  return { Pago: `Se le pagó a ${esc(l[0].quien)}`, Tratamiento: k > 1 ? `Tratamiento a ${k} animales` : `Tratamiento a ${uno}`, Vacuna: k > 1 ? `Vacuna a ${k} animales` : `Vacuna a ${uno}`, Parto: k > 1 ? `${k} partos` : `Parió ${uno}`, 'Pérdida': `${uno} perdió la cría`, Monta: k > 1 ? `${k} montas` : `Monta de ${uno}`, Venta: k > 1 ? `Se vendieron ${k} animales` : `Se vendió ${uno}`, Muerte: k > 1 ? `Murieron ${k} animales` : `Murió ${uno}`, Nota: k > 1 ? `${k} notas` : `Nota de ${uno}`, Potrero: `El ganado pasó a ${esc(nomP(pot(l[0].potrero)))}`, 'Fumigación': `Se fumigó ${esc(nomP(pot(l[0].potrero)))}` }[tipo];
 }
 function detalleR({ tipo, lista: l }) {
   if (tipo === 'Fumigación') return esc(D.juntar(l[0].quimicos)); if (tipo === 'Pago') return D.cuantosDias((l[0].dias || []).reduce((t, x) => t + x[1], 0));
@@ -222,17 +222,18 @@ function vPartos() {
 }
 
 // ---------- potreros ----------
-const pot = k => E.potreros.find(p => p.n === k);
-const estadoP = p => { const t = D.turnoActual(E); if (t?.potrero === p.n) return { c: 'aqui', t: `Con ganado hace ${D.n(D.dias(t.ingreso, D.hoy()), 'día', 'días')}` }; const d = D.descanso(E, p.n), w = D.esperaDe(E, p.n); if (w) return { c: 'espera', d, t: `Fumigado, faltan ${D.n(w.faltan, 'día', 'días')} de espera` }; return { c: D.colorDescanso(d) || 'nada', d, t: d === null ? 'Sin registro de descanso' : `Descansa hace ${D.n(d, 'día', 'días')}` }; };
-const pines = sel => Object.fromEntries(Object.keys(GM.z).map(z => { const p = D.potreroEn(E, z), e = p && estadoP(p); return [z, p ? { clase: `z-${e.c} ${sel === z ? 'z-sel' : ''}`, pin: e.c === 'aqui' ? `${ico('vaca')}` : String(p.n), aqui: e.c === 'aqui', nombre: `${D.nombrePotrero(p)}. ${e.t}` } : { clase: `z-libre ${sel === z ? 'z-sel' : ''}`, pin: '?', nombre: 'Potrero sin nombre todavía' }]; }));
+const pot = k => E.potreros.find(p => p.n === k), nomP = p => D.nombrePotrero(E, p);
+const sinLugar = p => !p.zona && D.ubicados(E); // los demás ya están en el mapa y este no
+const estadoP = p => { const t = D.turnoActual(E); if (t?.potrero === p.n) return { c: 'aqui', t: D.dias(t.ingreso, D.hoy()) < 1 ? 'El ganado entró hoy' : `Con ganado hace ${D.n(D.dias(t.ingreso, D.hoy()), 'día', 'días')}` }; const d = D.descanso(E, p.n), w = D.esperaDe(E, p.n); if (w) return { c: 'espera', d, t: `Fumigado, faltan ${D.n(w.faltan, 'día', 'días')} de espera` }; return { c: D.colorDescanso(d) || 'nada', d, t: d === null ? 'Sin registro de descanso' : d < 1 ? 'El ganado salió hoy' : `Descansa hace ${D.n(d, 'día', 'días')}` }; };
+const pines = sel => Object.fromEntries(Object.keys(GM.z).map(z => { const p = D.potreroEn(E, z), e = p && estadoP(p); return [z, p ? { clase: `z-${e.c} ${sel === z ? 'z-sel' : ''}`, pin: e.c === 'aqui' ? `${ico('vaca')}` : String(p.n), aqui: e.c === 'aqui', nombre: `${nomP(p)}. ${e.t}` } : { clase: `z-libre ${sel === z ? 'z-sel' : ''}`, pin: '?', nombre: 'Potrero sin nombre todavía' }]; }));
 function vPotreros() {
   const t = D.turnoActual(E), libres = zonasLibres().length, todas = Object.keys(GM.z).length;
   const L = E.potreros.filter(p => p.n !== t?.potrero).map(p => ({ ...p, d: D.descanso(E, p.n) })).sort((a, b) => (b.d ?? 1e9) - (a.d ?? 1e9)), act = t && pot(t.potrero);
   const mini = p => p.zona ? `<img src="graficos/z-${p.zona}${p.n === t?.potrero ? 1 : 0}.webp" alt="" loading="lazy" decoding="async"><i>${p.n}</i>` : `<b>${p.n}</b>`;
-  const fila = p => { const e = estadoP(p); return `<li><button class="pot" data-a="potrero" data-id="${p.n}"><span class="mi">${mini(p)}</span><b>${esc(D.nombrePotrero(p))}</b><span class="d ${{ verde: 'aviso-v', ambar: 'aviso-a', rojo: 'aviso-r', espera: 'aviso-r' }[e.c] || ''}">${e.c === 'aqui' ? 'Con ganado' : e.c === 'espera' ? 'Fumigado' : e.d === null ? 'sin registro' : D.n(e.d, 'día', 'días')}</span><span class="regla">${e.c === 'aqui' ? '<i class="aqui" style="width:100%"></i>' : `<i class="${D.colorDescanso(e.d)}" style="width:${Math.min(100, (e.d ?? 0) / .7)}%"></i><u style="left:14.300%"></u><u style="left:50%"></u>`}</span></button></li>`; };
+  const fila = p => { const e = estadoP(p); return `<li><button class="pot" data-a="potrero" data-id="${p.n}"><span class="mi">${mini(p)}</span><b>${esc(nomP(p))}${sinLugar(p) ? '<small>Sin lugar en el mapa</small>' : ''}</b><span class="d ${{ verde: 'aviso-v', ambar: 'aviso-a', rojo: 'aviso-r', espera: 'aviso-r' }[e.c] || ''}">${e.c === 'aqui' ? 'Con ganado' : e.c === 'espera' ? 'Fumigado' : e.d === null ? 'sin registro' : D.n(e.d, 'día', 'días')}</span><span class="regla">${e.c === 'aqui' ? '<i class="aqui" style="width:100%"></i>' : `<i class="${D.colorDescanso(e.d)}" style="width:${Math.min(100, (e.d ?? 0) / .7)}%"></i><u style="left:14.300%"></u><u style="left:50%"></u>`}</span></button></li>`; };
   vista.innerHTML = `<section class="mapa-caja"><div class="mapa" id="mapa"></div><header class="sobre"><h1>Potreros</h1></header><div class="zoom"><button data-a="zoom" data-v="1.6" aria-label="Acercar">${ico('suma')}</button><button data-a="zoom" data-v="0" aria-label="Ver toda la finca">${ico('centro')}</button><button data-a="zoom" data-v=".625" aria-label="Alejar">${ico('menos')}</button></div><div class="z-info" id="zinfo"></div></section>
   <div class="hoja"><div class="zona">
-    ${libres === todas ? `<button class="ubica" data-a="ubicar"><span><b>¿Cuál es cada potrero?</b>Elige su nombre en el mapa. Se hace una sola vez.</span>${ico('sigue')}</button>` : libres ? `<button class="ubica" data-a="ubicar"><span><b>Faltan ${D.n(libres, 'potrero', 'potreros')} por ubicar</b>Sigue donde quedaste.</span>${ico('sigue')}</button>` : ''}
+    ${libres === todas ? `<button class="ubica" data-a="ubicar"><span><b>¿Cuál es cada potrero?</b>Elige su nombre en el mapa. Se hace una sola vez.</span>${ico('sigue')}</button>` : libres ? `<button class="ubica" data-a="ubicar"><span><b>${libres === 1 ? 'Falta el nombre de 1 potrero' : `Faltan los nombres de ${libres} potreros`}</b>${libres === 1 ? 'Es el del signo de pregunta en el mapa.' : 'Sigue donde quedaste.'}</span>${ico('sigue')}</button>` : ''}
     <section class="sec"><h2>Con ganado</h2><ul class="lista">${act ? fila(act) : '<li class="vacio">Ninguno. Registra a cuál entró el ganado.</li>'}</ul></section>
     <section class="sec"><h2>En descanso</h2><p>Los colores son los de tu hoja: verde con más de 35 días, naranja de 10 a 35 y rojo con menos de 10.</p><ul class="lista cols">${L.map(fila).join('')}</ul>
     <p class="pie-n">Según tus notas, la saboya se recupera en 40 a 50 días en época lluviosa y en 50 a 70 en sequía.</p></section></div></div>`;
@@ -243,7 +244,7 @@ function vPotreros() {
 function infoZona(primera) {
   const t = D.turnoActual(E), z = S.zona, p = z ? D.potreroEn(E, z) : t && pot(t.potrero), e = p && estadoP(p);
   $('#zinfo').innerHTML = z && !p ? `<p><b>Este potrero no tiene nombre todavía</b></p><button class="btn si" data-a="ubicar" data-id="${z}">Ponerle nombre</button>`
-    : p ? `<p><b>${esc(D.nombrePotrero(p))}</b><span class="punto ${e.c}">${e.t}</span></p><button class="btn si" data-a="${e.c === 'aqui' ? 'form' : 'potrero'}" ${e.c === 'aqui' ? 'data-f="mover"' : `data-id="${p.n}"`}>${e.c === 'aqui' ? 'Mover' : 'Ver'}</button>`
+    : p ? `<p><b>${esc(nomP(p))}</b><span class="punto ${e.c}">${e.t}</span></p><button class="btn si" data-a="${e.c === 'aqui' ? 'form' : 'potrero'}" ${e.c === 'aqui' ? 'data-f="mover"' : `data-id="${p.n}"`}>${e.c === 'aqui' ? 'Mover' : 'Ver'}</button>`
       : '<p><b>Toca un potrero en el mapa</b></p>';
   mapaP?.pinta(pines(z)); if (primera) mapaP?.todo(false);
 }
@@ -352,8 +353,8 @@ const CAPAS = {
     const e = estadoP(p), T = D.turnosDe(E, c.n), aqui = e.c === 'aqui';
     return {
       clase: p.zona ? 'ficha potr' : 'potr', titulo: `Potrero ${p.n}`, accion: `<button class="redondo ancho" data-a="form" data-f="potrero" data-id="${p.n}">Editar</button>`,
-      cuerpo: `${p.zona ? `<div class="f-foto"><img src="${vistaPotrero(p, aqui)}" alt=""></div>` : ''}<div class="${p.zona ? 'f-hoja' : ''}"><div class="f-cab"><span class="num-p">${p.n}</span><div><h2>${esc(D.nombrePotrero(p))}</h2><p><span class="punto ${e.c}">${e.t}</span></p></div></div>
-      ${p.zona ? '' : `<button class="ubica" data-a="ubicar"><span><b>Falta su lugar en el mapa</b>Elige cuál es. Se hace una sola vez.</span>${ico('sigue')}</button>`}
+      cuerpo: `${p.zona ? `<div class="f-foto"><img src="${vistaPotrero(p, aqui)}" alt=""></div>` : ''}<div class="${p.zona ? 'f-hoja' : ''}"><div class="f-cab"><span class="num-p">${p.n}</span><div><h2>${esc(nomP(p))}</h2><p><span class="punto ${e.c}">${e.t}</span></p></div></div>
+      ${p.zona ? '' : `<button class="ubica" data-a="ubicar" data-n="${p.n}"><span><b>${sinLugar(p) ? 'No tiene lugar en el mapa' : 'Falta su lugar en el mapa'}</b>${sinLugar(p) ? 'Toca aquí para decir dónde está.' : 'Elige cuál es. Se hace una sola vez.'}</span>${ico('sigue')}</button>`}
       <section class="bloque"><div class="sec-t"><h3>Fumigaciones</h3><button data-a="form" data-f="fumigar" data-n="${p.n}">Registrar</button></div>${D.fumigacionesDe(E, p.n).length ? `<ul class="turnos">${D.fumigacionesDe(E, p.n).map(filaFum).join('')}</ul>` : '<p class="ayuda">Todavía no hay ninguna registrada.</p>'}</section>
       <section class="bloque"><h3>Turnos de pastoreo</h3><ul class="turnos">${T.map(t => `<li><b>${D.fecha(t.ingreso)}${t.salida ? ` a ${D.fecha(t.salida)}` : ' hasta hoy'}</b><span>${D.n(D.dias(t.ingreso, t.salida || D.hoy()), 'día', 'días')} de pastoreo</span>${t.nota ? `<span class="sub">${esc(t.nota)}</span>` : ''}</li>`).join('') || '<li>Ninguno todavía.</li>'}</ul></section></div>`,
       pie: aqui ? `<button class="btn si" data-a="form" data-f="mover">${ico('mover')}Mover a otro potrero</button>` : `<button class="btn si" data-a="form" data-f="mover" data-n="${p.n}">${ico('mover')}Mover el ganado aquí</button>`,
@@ -391,7 +392,7 @@ function vTrabajo(c) {
     cuerpo: `${par ? `<div class="tr-par">${una(a[0], 'Antes')}${una(d[0], 'Después')}</div>` : ''}<div class="tr-f">${F.filter(k => !par || (k !== a[0] && k !== d[0])).map(k => una(k, { a: 'Antes', d: 'Después' }[rolFoto(k)])).join('')}</div>
       <p class="tr-q"><b>${esc(t.quien || 'Sin nombre')}</b>, ${D.hace(t.fecha)}<span class="sub">${D.fecha(t.fecha)}</span></p>${t.quedo ? `<p class="alerta">${esc(D.porqueQuedo(t))}</p>` : ''}${t.desc ? `<p class="tr-d">${esc(t.desc)}</p>` : ''}
       ${t.quimicos?.length ? `<section class="bloque"><h3>Químicos</h3><p>${esc(D.juntar(t.quimicos))}</p></section>` : ''}
-      ${p ? `<section class="bloque"><h3>Dónde</h3><button class="tr-p" data-a="potrero" data-id="${p.n}">${p.zona ? `<img src="graficos/z-${p.zona}0.webp" alt="">` : ''}<b>${esc(D.nombrePotrero(p))}</b></button></section>` : t.lugar ? `<section class="bloque"><h3>Dónde</h3><p>${esc(t.lugar)}</p></section>` : ''}
+      ${p ? `<section class="bloque"><h3>Dónde</h3><button class="tr-p" data-a="potrero" data-id="${p.n}">${p.zona ? `<img src="graficos/z-${p.zona}0.webp" alt="">` : ''}<b>${esc(nomP(p))}</b></button></section>` : t.lugar ? `<section class="bloque"><h3>Dónde</h3><p>${esc(t.lugar)}</p></section>` : ''}
       ${t.luego === 'otra' && mismo.length ? `<section class="bloque"><h3>Ese mismo día</h3><ul class="ult toca">${mismo.map(filaTrab).join('')}</ul></section>` : ''}`,
   };
 }
@@ -471,7 +472,7 @@ const Habla = window.SpeechRecognition || window.webkitSpeechRecognition, dicta 
 const PAPEL = { a: 'Antes', d: 'Después', x: 'Otra foto' };
 const cFotosL = b => `<div class="campo"><span class="et">Fotos</span><div class="fl">${['a', 'd'].map(r => { const i = b.fotos.findIndex(f => f.r === r); return i < 0 ? `<button type="button" class="nueva" data-a="fotoL" data-v="${r}">${ico('camara')}<span>${PAPEL[r]}</span></button>` : fotoPuesta(b, i, PAPEL[r]); }).join('')}${b.fotos.map((f, i) => f.r === 'x' ? fotoPuesta(b, i, '') : '').join('')}${b.fotos.length && b.fotos.length < 8 ? `<button type="button" class="nueva" data-a="fotoL" data-v="x">${ico('suma')}<span>Otra</span></button>` : ''}</div></div>`;
 const fotoPuesta = (b, i, t) => `<span><img src="${esc(b.fotos[i].url || '')}" alt="${t || 'Foto'}">${t ? `<em>${t}</em>` : ''}<button type="button" data-a="quitaF" data-n="${i}" aria-label="Quitar la foto">${ico('x')}</button></span>`;
-const baldosaP = (p, b, sub = '') => `<button type="button" data-a="pon" data-k="n" data-v="${p.n}" aria-pressed="${String(b.n) === String(p.n)}">${p.zona ? `<img src="graficos/z-${p.zona}0.webp" alt="" loading="lazy" decoding="async">` : `<i>${p.n}</i>`}<b>${esc(D.nombrePotrero(p))}</b>${sub}</button>`;
+const baldosaP = (p, b, sub = '') => `<button type="button" data-a="pon" data-k="n" data-v="${p.n}" aria-pressed="${String(b.n) === String(p.n)}">${p.zona ? `<img src="graficos/z-${p.zona}0.webp" alt="" loading="lazy" decoding="async">` : `<i>${p.n}</i>`}<b>${esc(nomP(p))}</b>${sub}</button>`;
 const cDonde = (b, t = '¿Dónde fue?') => `<div class="campo"><span class="et">${t}</span><div class="pot-g">${[...E.potreros].sort((x, y) => x.n - y.n).map(p => baldosaP(p, b)).join('')}<button type="button" data-a="pon" data-k="n" data-v="otro" aria-pressed="${b.n === 'otro'}"><i>${ico('pin')}</i><b>Otro lugar</b></button></div><input class="en" id="lugar" data-b="lugar" autocomplete="off" placeholder="¿Cuál? La casa, el camino…" aria-label="Otro lugar" value="${esc(b.lugar)}" style="margin-top:10px" ${b.n === 'otro' ? '' : 'hidden'}></div>`;
 
 // ---------- por hacer: lo que se le encarga al trabajador y lo que quedó a medias ----------
@@ -493,7 +494,7 @@ function vEncargo(c) {
 }
 // Al trabajador, cuando abre algo de Por hacer: lo que le pidieron, y el lugar ya puesto.
 const cEnc = b => { const e = b.enc && deH(b.enc), q = e && quedoH(e); return e && (e.nota || q || e.por) ? `<div class="alerta v h-e">${e.por ? `<b>Lo pidió ${esc(e.por)}</b>` : ''}${e.nota ? `<p>${esc(e.nota)}</p>` : ''}${q ? `<p>${mayus(D.diaCorto(e.medias.fecha))}: ${esc(D.baja(q))}.</p>` : ''}</div>` : ''; };
-const cSitio = b => { const p = b.n && b.n !== 'otro' && pot(+b.n); return b.enc && b.n && !b.verN ? `<div class="campo"><span class="et">¿Dónde fue?</span><div class="quien h-s">${p?.zona ? `<img src="graficos/z-${p.zona}0.webp" alt="">` : `<span class="dib">${ico('pin')}</span>`}<span><b>${esc(p ? D.nombrePotrero(p) : b.lugar)}</b></span><button type="button" data-a="verN">Cambiar</button></div></div>` : cDonde(b); };
+const cSitio = b => { const p = b.n && b.n !== 'otro' && pot(+b.n); return b.enc && b.n && !b.verN ? `<div class="campo"><span class="et">¿Dónde fue?</span><div class="quien h-s">${p?.zona ? `<img src="graficos/z-${p.zona}0.webp" alt="">` : `<span class="dib">${ico('pin')}</span>`}<span><b>${esc(p ? nomP(p) : b.lugar)}</b></span><button type="button" data-a="verN">Cambiar</button></div></div>` : cDonde(b); };
 
 // ¿Lo terminó? Casi siempre sí, y no hay que tocar nada. Si llovió o pasó algo, dice qué fue y si se fue o se puso a hacer otra cosa.
 const MOT = { 'Llovió': 'lluvia', 'Se hizo tarde': 'tarde', 'Se dañó la máquina': 'danado', otro: 'otroM' }, sigueD = b => b.quedo !== 'si' && b.porque && b.porque !== 'Se hizo tarde';
@@ -509,16 +510,21 @@ let mapaU = null; const lado = matchMedia('(min-width:900px)'); // en computador
 const ZONAS = () => Object.keys(GM.z).sort();
 function vUbicar(c) {
   c.r ??= Object.fromEntries(E.potreros.filter(p => p.zona).map(p => [p.zona, p.n]));
-  c.z ??= ZONAS().find(z => !c.r[z]) || ZONAS()[0];
-  return { clase: 'ubicar', titulo: '¿Cuál es este potrero?', cuerpo: '<div class="mapa" id="mapaU"></div>', pie: pieUbicar(c), listo: el => {
+  c.z ??= c.pide ? '' : ZONAS().find(z => !c.r[z]) || ZONAS()[0];
+  return { clase: 'ubicar', titulo: titU(c), cuerpo: '<div class="mapa" id="mapaU"></div>', pie: pieUbicar(c), listo: el => {
     mapaU = montarMapa($('#mapaU', el), GM, pinesU(c), { toca: z => { c.z = z; c.otro = undefined; c.fin = false; pasoU(c); }, margen: () => { const f = $('.p-pie', el); return lado.matches ? { a: 24, b: 24, l: 24, r: (f?.offsetWidth || 0) + 48 } : { a: ($('.p-cab', el)?.offsetHeight || 96) - 16, b: (f?.offsetHeight || 0) + 18, l: 14, r: 14 }; }, tapado: () => lado.matches ? 0 : Math.max(0, ($('.p-pie', el)?.offsetHeight || 0) - 34) });
-    cabU(c); c.intro ? mapaU.todo(false) : mapaU.zona(c.z, false);
+    cabU(c); c.intro || !c.z ? mapaU.todo(false) : mapaU.zona(c.z, false);
   } };
 }
 const nomU = (c, n) => { const p = pot(n) || c.nuevos?.find(x => x.n === n); return p?.nombre || `Potrero ${n}`; };
 const pinesU = c => Object.fromEntries(ZONAS().map(z => { const n = c.r[z], sel = !c.intro && !c.fin && z === c.z; return [z, { clase: `${sel ? 'z-sel z-pide' : n ? 'z-verde' : 'z-libre'}`, pin: n ? esc(nomU(c, n)) : sel ? '?' : '', largo: !!n, nombre: n ? nomU(c, n) : 'Potrero sin nombre' }]; }));
 function pieUbicar(c) {
   const L = E.potreros.concat(c.nuevos || []), usados = new Set(Object.values(c.r)), Z = ZONAS(), van = Z.filter(z => c.r[z]).length;
+  if (c.pide) { // viene de un potrero que no tiene lugar: toca dónde está
+    const yo = esc(nomU(c, c.pide)), n = c.z && c.r[c.z], el = n && esc(nomU(c, n));
+    return !c.z ? `<p class="u-t">Toca su lugar en el mapa</p><p>Si no aparece, déjalo así. Igual puedes registrar ahí el ganado, las fumigaciones y los trabajos.</p><button class="btn" data-a="atras" style="margin-top:16px;width:100%">Dejarlo así</button>`
+      : `<p class="u-t">${n ? `Ahí está ${el}` : 'Ese no tiene nombre todavía'}</p>${n ? `<p>Si pones ${yo}, ${el} se queda sin lugar en el mapa.</p>` : ''}<div class="dos-b"><button class="btn si" data-a="uAqui">Poner ${yo}</button><button class="btn" data-a="atras">Dejarlo así</button></div>`;
+  }
   if (c.intro) return `<p class="u-t">Primero, los potreros</p><p>Iremos uno por uno en el mapa para que elijas su nombre. Se hace una sola vez, así que conviene que lo haga quien los conoce.</p><div class="dos-b"><button class="btn si" data-a="uEmpezar">Empezar</button><button class="btn" data-a="atras">Ahora no</button></div>`;
   if (c.fin) return `<p class="u-t">${van === Z.length ? 'Ya están todos' : `Van ${van} de ${Z.length}`}</p><p>Mira el mapa. Si alguno no es, tócalo y elige otro nombre.</p><div class="dos-b"><button class="btn si" data-a="uGuardar">Guardar</button>${van < Z.length ? '<button class="btn" data-a="uSigue">Seguir</button>' : ''}</div>`;
   const n = c.r[c.z];
@@ -526,8 +532,8 @@ function pieUbicar(c) {
     : `<div class="nombres" role="group" aria-label="Elige el nombre">${L.map(p => `<button data-a="uNombre" data-id="${p.n}" aria-pressed="${n === p.n}" ${usados.has(p.n) && n !== p.n ? 'class="ya"' : ''}>${esc(p.nombre || `Potrero ${p.n}`)}</button>`).join('')}<button class="otro" data-a="uOtro">Otro nombre</button></div>`}
     <div class="u-pie"><button data-a="uSaltar">No sé, saltar</button>${van ? '<button data-a="uFin">Terminar</button>' : ''}</div>`;
 }
-const cabU = c => { const h = $('.ubicar .p-cab h2'); if (h) h.textContent = c.intro ? '' : c.fin ? 'Así quedan' : '¿Cuál es este potrero?'; };
-function pasoU(c) { const el = capasEl.lastElementChild; $('.p-pie', el).innerHTML = pieUbicar(c); cabU(c); mapaU.pinta(pinesU(c)); c.intro || c.fin ? mapaU.todo(true) : mapaU.zona(c.z, true); recordar(); }
+const titU = c => c.pide ? `¿Dónde está ${nomU(c, c.pide)}?` : c.intro ? '' : c.fin ? 'Así quedan' : '¿Cuál es este potrero?', cabU = c => { const h = $('.ubicar .p-cab h2'); if (h) h.textContent = titU(c); };
+function pasoU(c) { const el = capasEl.lastElementChild; $('.p-pie', el).innerHTML = pieUbicar(c); cabU(c); mapaU.pinta(pinesU(c)); c.intro || c.fin || !c.z ? mapaU.todo(true) : mapaU.zona(c.z, true); recordar(); }
 function sigueU(c) { const Z = ZONAS(), i = Z.indexOf(c.z), s = [...Z.slice(i + 1), ...Z.slice(0, i + 1)].find(z => !c.r[z] && z !== c.z); c.otro = undefined; if (s) c.z = s; else c.fin = true; pasoU(c); }
 function ponerU(c, n) { for (const z in c.r) if (c.r[z] === n) delete c.r[z]; c.r[c.z] = n; sigueU(c); }
 
@@ -755,7 +761,7 @@ const FORM = {
   nota(b) { return { titulo: 'Nota', cuerpo: quienEs(E.animales.get(b.ids[0]), puedeCambiar()) + cFecha(b) + cNota(b, 'Qué quieres anotar'), pie: '<button class="btn si" data-a="guardar">Guardar nota</button>' }; },
   mover(b) {
     const t = D.turnoActual(E), L = E.potreros.filter(p => p.n !== t?.potrero).map(p => ({ ...p, d: D.descanso(E, p.n) })).sort((x, y) => (y.d ?? 1e9) - (x.d ?? 1e9));
-    return { titulo: 'Mover el ganado', cuerpo: (t ? `<p style="margin-bottom:18px">Sale de ${esc(D.nombrePotrero(pot(t.potrero)))}, donde entró el ${D.fecha(t.ingreso)}.</p>` : '') + `<div class="campo"><span class="et">¿A cuál entra?</span><div class="pot-g">${L.map(p => baldosaP(p, b, `<small>${D.esperaDe(E, p.n) ? '<b class="aviso-r">Fumigado</b>' : p.d === null ? 'Descanso sin registro' : `${D.n(p.d, 'día', 'días')} de descanso`}</small>`)).join('')}</div><small>Primero los que más han descansado.</small><div id="av-pot"></div></div>` + cFecha(b, '¿Cuándo?') + cNota(b), pie: '<button class="btn si" data-a="guardar" id="g"></button>' };
+    return { titulo: 'Mover el ganado', cuerpo: (t ? `<p style="margin-bottom:18px">Sale de ${esc(nomP(pot(t.potrero)))}, donde entró el ${D.fecha(t.ingreso)}.</p>` : '') + `<div class="campo"><span class="et">¿A cuál entra?</span><div class="pot-g">${L.map(p => baldosaP(p, b, `<small>${D.esperaDe(E, p.n) ? '<b class="aviso-r">Fumigado</b>' : p.d === null ? 'Descanso sin registro' : `${D.n(p.d, 'día', 'días')} de descanso`}</small>`)).join('')}</div><small>Primero los que más han descansado.</small><div id="av-pot"></div></div>` + cFecha(b, '¿Cuándo?') + cNota(b), pie: '<button class="btn si" data-a="guardar" id="g"></button>' };
   },
   animal(b) {
     return {
@@ -782,7 +788,7 @@ const FORM = {
   },
   potrero(b) {
     return { titulo: `Editar potrero ${b.n}`, cuerpo: `<div class="campo"><label for="nombre">Nombre</label><input class="en" id="nombre" data-b="nombre" autocomplete="off" value="${esc(b.nombre)}"><small>Al guardarlo cambia en toda la app. Sus turnos de pastoreo se conservan.</small></div>
-      <div class="campo"><span class="et">Lugar en el mapa</span>${b.zona ? `<div class="lugar"><img src="graficos/z-${b.zona}0.webp" alt=""><span>Ya está ubicado</span></div>` : '<p class="ayuda">Todavía no está ubicado.</p>'}<button type="button" class="btn" data-a="ubicar" data-n="${b.n}" style="margin-top:10px">${ico('pin')}${b.zona ? 'Cambiar de lugar' : 'Ubicarlo en el mapa'}</button></div>`, pie: '<button class="btn si" data-a="guardar" id="g"></button>' };
+      <div class="campo"><span class="et">Lugar en el mapa</span>${b.zona ? `<div class="lugar"><img src="graficos/z-${b.zona}0.webp" alt=""><span>Ya está ubicado</span></div>` : '<p class="ayuda">Todavía no está ubicado.</p>'}<button type="button" class="btn" data-a="ubicar" data-n="${b.n}" style="margin-top:10px">${ico('pin')}${b.zona ? 'Cambiar de lugar' : 'Ubicarlo en el mapa'}</button></div>`, pie: `<button class="btn si" data-a="guardar" id="g"></button>${!b.zona && D.turnoActual(E)?.potrero !== b.n ? '<button class="btn peligro" data-a="borrarU">Quitar este potrero</button>' : ''}` };
   },
   evento(b) {
     const a = E.animales.get(b.animal), dt = ['Tratamiento', 'Vacuna'].includes(b.tipo);
@@ -824,7 +830,7 @@ const VIVO = {
   venta(b) { const t = b.ids.reduce((s, id) => s + num(b.precios[id]), 0); pon('#av-fecha', futura(b) ? alerta('La fecha todavía no llega.', 'r') : ''); boton(`Guardar venta de ${D.n(b.ids.length, 'animal', 'animales')}${t ? ` por ${D.dinero(t)}` : ''}`, !b.fecha || futura(b)); },
   fumigar(b) { pon('#av-fecha', futura(b) ? alerta('La fecha todavía no llega.', 'r') : ''); boton(!b.n ? 'Elige el potrero' : !b.q.length ? 'Marca al menos un químico' : b.editar ? 'Guardar cambios' : 'Guardar fumigación', !b.n || !b.q.length || !b.fecha || futura(b)); },
   potrero(b) { boton(b.nombre.trim() ? 'Guardar cambios' : 'Escribe el nombre', !b.nombre.trim()); },
-  mover(b) { const t = D.turnoActual(E), mal = t && b.fecha && b.fecha < t.ingreso, w = b.n && b.fecha && D.esperaDe(E, +b.n, b.fecha), fu = b.n && b.fecha && D.fumigacionesDe(E, +b.n).find(f => f.fecha <= b.fecha && D.dias(f.fecha, b.fecha) <= 45); pon('#av-pot', w ? alerta(`Se fumigó con ${esc(D.juntar(w.f.quimicos))} el ${D.fecha(w.f.fecha)}. Según lo que anotaron del envase, el ganado puede entrar desde el ${D.fecha(w.hasta)}.`, 'r') : fu && !fu.espera ? alerta(`Se fumigó con ${esc(D.juntar(fu.quimicos))} ${D.hace(fu.fecha, b.fecha)}. Revisa en el envase cuántos días hay que esperar.`) : ''); pon('#av-fecha', mal ? alerta(`El ganado entró al potrero actual el ${D.fecha(t.ingreso)}. La salida no puede ser antes.`, 'r') : t && b.fecha ? `<small>${D.n(D.dias(t.ingreso, b.fecha), 'día', 'días')} de pastoreo.</small>` : ''); boton(b.n ? `Mover a ${esc(D.nombrePotrero(pot(+b.n)))}` : 'Elige un potrero', !b.n || mal || !b.fecha || futura(b)); },
+  mover(b) { const t = D.turnoActual(E), mal = t && b.fecha && b.fecha < t.ingreso, w = b.n && b.fecha && D.esperaDe(E, +b.n, b.fecha), fu = b.n && b.fecha && D.fumigacionesDe(E, +b.n).find(f => f.fecha <= b.fecha && D.dias(f.fecha, b.fecha) <= 45); pon('#av-pot', w ? alerta(`Se fumigó con ${esc(D.juntar(w.f.quimicos))} el ${D.fecha(w.f.fecha)}. Según lo que anotaron del envase, el ganado puede entrar desde el ${D.fecha(w.hasta)}.`, 'r') : fu && !fu.espera ? alerta(`Se fumigó con ${esc(D.juntar(fu.quimicos))} ${D.hace(fu.fecha, b.fecha)}. Revisa en el envase cuántos días hay que esperar.`) : ''); pon('#av-fecha', mal ? alerta(`El ganado entró al potrero actual el ${D.fecha(t.ingreso)}. La salida no puede ser antes.`, 'r') : t && b.fecha ? `<small>${D.n(D.dias(t.ingreso, b.fecha), 'día', 'días')} de pastoreo.</small>` : ''); boton(b.n ? `Mover a ${esc(nomP(pot(+b.n)))}` : 'Elige un potrero', !b.n || mal || !b.fecha || futura(b)); },
 };
 
 const partoDe = id => [...E.eventos.values()].find(e => e.tipo === 'Parto' && e.cria === id);
@@ -867,10 +873,10 @@ const GUARDA = {
   venta: b => [b.ids.flatMap(id => [evn(b, id, 'Venta', { precio: num(b.precios[id]) || null, nota: [b.comprador.trim() && `Comprador: ${b.comprador.trim()}`, b.nota.trim()].filter(Boolean).join('. ') }), { t: 'animal', v: { ...E.animales.get(id), estado: 'vendido' } }]), `Venta de ${D.n(b.ids.length, 'animal', 'animales')} guardada`],
   muerte: b => [[evn(b, b.ids[0], 'Muerte', { nota: [b.causa, b.nota.trim()].filter(Boolean).join(': ') }), { t: 'animal', v: { ...E.animales.get(b.ids[0]), estado: 'muerto' } }], 'Muerte guardada'],
   nota: b => b.nota.trim() ? [[evn(b, b.ids[0], 'Nota')], 'Nota guardada'] : null,
-  mover(b) { const t = D.turnoActual(E); return [[...(t ? [{ t: 'turno', v: { ...t, salida: b.fecha } }] : []), { t: 'turno', v: { id: D.nuevoId('p'), potrero: +b.n, ingreso: b.fecha, salida: '', nota: b.nota.trim(), ...autor() } }], `El ganado pasó a ${D.nombrePotrero(pot(+b.n))}`]; },
+  mover(b) { const t = D.turnoActual(E); return [[...(t ? [{ t: 'turno', v: { ...t, salida: b.fecha } }] : []), { t: 'turno', v: { id: D.nuevoId('p'), potrero: +b.n, ingreso: b.fecha, salida: '', nota: b.nota.trim(), ...autor() } }], `El ganado pasó a ${nomP(pot(+b.n))}`]; },
   fumigar(b) {
     const id = b.editar ? b.id : D.nuevoId('f'), nuevas = b.fotos.filter(f => !f.k).map(f => ({ ...f, k: `${id}~${D.nuevoId('')}` })), fotos = [...b.fotos.filter(f => f.k), ...nuevas].map(f => f.k), antes = b.editar && E.fumigaciones.get(id);
-    return [[...nuevas.map(f => ({ t: 'foto', id: f.k, url: f.url })), { t: 'fumigacion', v: { id, potrero: +b.n, fecha: b.fecha, quimicos: b.q, espera: Math.round(num(b.espera)) || null, nota: b.nota.trim(), fotos, ...(antes?.por ? { por: antes.por } : autor()) } }], b.editar ? 'Cambios guardados' : `Fumigación guardada en ${D.nombrePotrero(pot(+b.n))}`];
+    return [[...nuevas.map(f => ({ t: 'foto', id: f.k, url: f.url })), { t: 'fumigacion', v: { id, potrero: +b.n, fecha: b.fecha, quimicos: b.q, espera: Math.round(num(b.espera)) || null, nota: b.nota.trim(), fotos, ...(antes?.por ? { por: antes.por } : autor()) } }], b.editar ? 'Cambios guardados' : `Fumigación guardada en ${nomP(pot(+b.n))}`];
   },
   potrero: b => [[{ t: 'potrero', v: { ...pot(b.n), nombre: b.nombre.trim(), editado: true } }], 'Nombre del potrero guardado'],
   animal(b) {
@@ -929,13 +935,14 @@ const A = {
   async instalar() { if (!pideInstalar) return; const p = pideInstalar; pideInstalar = null; p.prompt(); const r = await p.userChoice; if (r.outcome !== 'accepted') { pideInstalar = p; } }, navegador() { try { localStorage.setItem('seikes.navegador', '1'); } catch { /* nada */ } seguir(); }, reintentar: () => bajarPrimero(),
   invitar: () => compartir(`${location.origin}${location.pathname}#clave=${Y.S.clave}`, 'Te invito a Los SeiKes, la app de nuestra finca. Abre este enlace en tu celular y toca Instalar:'),
   zoom(t) { const v = +t.dataset.v; v ? mapaP?.acercar(v) : mapaP?.todo(true); },
-  ubicar(t) { const p = t.dataset.n && pot(+t.dataset.n); abrir({ tipo: 'ubicar', ...(t.dataset.id ? { z: t.dataset.id } : p?.zona ? { z: p.zona } : {}) }); },
+  ubicar(t) { const p = t.dataset.n && pot(+t.dataset.n); abrir({ tipo: 'ubicar', ...(t.dataset.id ? { z: t.dataset.id } : p?.zona ? { z: p.zona } : p && sinLugar(p) ? { pide: p.n } : {}) }); },
+  uAqui() { const c = cima(); c.r[c.z] = c.pide; A.uGuardar(); },
   uEmpezar() { const c = cima(); c.intro = false; c.z = ZONAS().find(z => !c.r[z]) || c.z; pasoU(c); }, uNombre(t) { ponerU(cima(), +t.dataset.id); }, uOtro() { const c = cima(); c.otro = ''; pasoU(c); $('#uotro')?.focus(); }, uSaltar: () => sigueU(cima()), uFin() { const c = cima(); c.fin = true; c.otro = undefined; pasoU(c); }, uSigue() { const c = cima(); c.fin = false; c.z = ZONAS().find(z => !c.r[z]) || c.z; pasoU(c); },
   uPoner() { const c = cima(), v = (c.otro || '').trim(); if (!v) return; const ya = E.potreros.concat(c.nuevos || []).find(p => p.nombre?.toLowerCase() === v.toLowerCase()); if (ya) return ponerU(c, ya.n); const n = Math.max(D.siguientePotrero(E), ...(c.nuevos || []).map(p => p.n + 1)); (c.nuevos ??= []).push({ n, nombre: v }); ponerU(c, n); },
   uGuardar() {
     const c = cima(), de = Object.fromEntries(Object.entries(c.r).map(([z, n]) => [n, z])), ops = [];
     for (const p of E.potreros.concat((c.nuevos || []).filter(x => de[x.n]))) { const z = de[p.n] || ''; if ((p.zona || '') !== z || !pot(p.n)) ops.push({ t: 'potrero', v: { ...p, zona: z } }); }
-    if (ops.length) guardar(ops, Object.keys(c.r).length === ZONAS().length ? 'Listo, los potreros quedaron con su nombre' : 'Guardado. Puedes seguir después', Math.max(0, S.capas.length - 1)); else atras();
+    if (ops.length) guardar(ops, c.pide ? `${nomU(c, c.pide)} ya está en el mapa` : Object.keys(c.r).length === ZONAS().length ? 'Listo, los potreros quedaron con su nombre' : 'Guardado. Puedes seguir después', Math.max(0, S.capas.length - 1)); else atras();
   }, cat: t => { S.cat = t.dataset.id; S.q = ''; const x = $('.chips').scrollLeft; vHato(); $('.chips').scrollLeft = x; recordar(); }, leido: () => { S.leido = true; pintar(); },
   registrar: () => abrir({ tipo: 'registrar' }), ficha: t => abrir({ tipo: 'ficha', id: t.dataset.id }), potrero: t => abrir({ tipo: 'potrero', n: +t.dataset.id }), atras,
   form: t => empezar(t.dataset.f, t.dataset.id, t.dataset.d ? { tipo: t.dataset.v, fecha: t.dataset.d, vuelve: S.capas.length - 1 } : t.dataset.v ? { tipo: t.dataset.v } : t.dataset.n ? { n: t.dataset.n, ...(t.dataset.f === 'mover' ? { vuelve: 0 } : {}) } : {}),
@@ -994,6 +1001,7 @@ const A = {
   ml(t) { const b = cima().b, d = b.items[+t.dataset.n].d, k = t.dataset.t, x = num(d[k]), s = +t.dataset.v, p = x + s > 3 || (x > 3 && s < 0) ? 1 : .5; d[k] = String(Math.max(0, Math.round((x + s * p) * 2) / 2)); t.parentElement.querySelector('input').value = coma(d[k]); sincAj(b); vivo(); },
   guardar() { const c = cima(), r = GUARDA[c.f](c.b); if (r) guardar(r[0], r[1], c.b.vuelve, r[2]); },
   borrar() { const b = cima().b, e = E.eventos.get(b.id), a = E.animales.get(e.animal), ops = [{ t: 'borra', tabla: 'eventos', id: b.id }]; if (e.tipo === 'Parto' && e.cria && sinUso(e.cria)) ops.push({ t: 'borra', tabla: 'animales', id: e.cria }); if (['Venta', 'Muerte'].includes(e.tipo) && !D.eventosDe(E, a.id).some(x => x.id !== e.id && ['Venta', 'Muerte'].includes(x.tipo))) ops.push({ t: 'animal', v: { ...a, estado: 'finca' } }); guardar(ops, 'Registro borrado', b.vuelve); },
+  borrarU() { const n = cima().b.n; guardar([{ t: 'potreroFuera', n }], `${nomP(pot(n))} ya no sale en la app`, Math.max(0, S.capas.findIndex(c => c.tipo === 'potrero'))); },
   borrarA() { guardar([{ t: 'borra', tabla: 'animales', id: cima().b.id }], 'Animal borrado'); },
   masQ: () => { cima().b.masq = true; repintar(); }, otroQ: () => { cima().b.otroq = ''; repintar(); $('#otroq').focus(); },
   agregarQ() { const b = cima().b, q = (b.otroq || '').trim(); if (!q) return; const ya = [...D.QUIMICOS, ...D.OTROS_QUIMICOS].map(x => x[0]).concat(E.quimicos).find(x => x.toLowerCase() === q.toLowerCase()), v = ya || q; if (!ya) { D.registrar(E, [{ t: 'quimico', v }]); anotar([{ t: 'quimico', v }]); } if (!b.q.includes(v)) b.q.push(v); delete b.otroq; repintar(); },
@@ -1079,9 +1087,9 @@ async function bajarPrimero() {
     if (portada.dataset.paso !== 'bajando') return; $('.p-baja').innerHTML = e.message === 'navegador' ? `<p class="p-finca">No se pudo guardar la app en este navegador. Si vuelve a pasar, abre el enlace en ${IPHONE ? 'Safari' : 'Chrome'}.</p><button class="btn entrar" data-a="reintentar">Volver a intentar</button>` : '<p class="p-finca">Se cortó el internet. Lo que ya se guardó no se pierde.</p><button class="btn entrar" data-a="reintentar">Seguir bajando</button>'; addEventListener('online', () => { if (portada.dataset.paso === 'bajando') bajarPrimero(); }, { once: true });
   }
 }
-async function bajarResto() { if (Q.listo() || !Y.S.llave || navigator.onLine === false) return; try { if (await Q.bajar(Y.S.llave) && Q.listo()) { pintarFondo(); if (!S.capas.length && !document.body.classList.contains('tapada')) { const h = scrollY; pintar(); scrollTo(0, h); tostada('Listo, la app ya funciona completa sin señal'); } } } catch { /* sigue cuando vuelva el internet */ } }
+async function bajarResto() { if (Q.listo() || !Y.S.llave || navigator.onLine === false) return; const cambio = Q.viejos().length; try { if (await Q.bajar(Y.S.llave) && Q.listo()) { pintarFondo(); if (!S.capas.length && !document.body.classList.contains('tapada')) { const h = scrollY; pintar(); scrollTo(0, h); tostada(cambio ? 'La app se actualizó' : 'Listo, la app ya funciona completa sin señal'); } } } catch { /* sigue cuando vuelva el internet */ } }
 // si la foto grande todavía no se ha guardado, se muestra la chica
-addEventListener('error', e => { const t = e.target, m = t.tagName === 'IMG' && /^(.*prueba\/fotos\/\d+)\.webp$/.exec(t.src); if (m) t.src = `${m[1]}-t.webp`; }, true);
+addEventListener('error', e => { const t = e.target, m = t.tagName === 'IMG' && /^(.*prueba\/fotos\/\d+)\.webp$/.exec(t.src); if (m) t.src = `${m[1]}-t.webp`; else if (t.tagName === 'IMG' && /graficos\/z-/.test(t.src)) t.style.visibility = 'hidden'; }, true); // la vista de un potrero nuevo que todavía no baja
 
 function entrar() {
   document.body.classList.remove('tapada'); portada.classList.add('sale'); setTimeout(() => { portada.hidden = true; portada.classList.remove('sale'); portada.innerHTML = ''; }, 420);
@@ -1118,7 +1126,7 @@ function seguir(previo) {
   if (s) { S.quien = FAMILIA.some(f => f[1] === s.quien) ? s.quien : ''; S.leido = !!s.leido; S.visto = !!s.visto; S.luego = !!s.luego; if (fresca) { S.tab = TABS_OK.includes(s.tab) ? s.tab : 'inicio'; S.cat = s.cat || 'finca'; S.q = s.q || ''; } }
   const viva = k => !/^a\d/.test(k) || E.animales.get(k)?.estado === 'finca'; if (E.animales.size && !viva(fondo)) ponerFondo(viva); // un animal vendido o muerto ya no sale de fondo
   Q.P.soloT = esTrab();
-  if (HOJA) { if (porInstalar()) return pasoPortada('instalar'); if (!Y.S.clave) return pasoPortada('clave'); if (!Q.listo(0)) return bajarPrimero(); }
+  if (HOJA) { if (porInstalar()) return pasoPortada('instalar'); if (!Y.S.clave) return pasoPortada('clave'); if (!Q.entra()) return bajarPrimero(); }
   if (HOJA && !enlazado) { enlazado = true; Y.sincronizar().then(bajarResto).then(verAvisos); addEventListener('online', () => Y.sincronizar().then(bajarResto).then(verAvisos)); document.addEventListener('visibilitychange', () => { if (!document.hidden) Y.sincronizar(); }); setInterval(() => { if (!document.hidden) Y.sincronizar(); }, 60000); }
   pintar();
   const pend = fresca ? s.capas || [] : [];
