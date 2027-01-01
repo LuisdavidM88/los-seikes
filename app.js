@@ -1116,9 +1116,19 @@ async function arrancar(previo) {
   seguir(previo);
 }
 let enlazado = false;
-function vigilarVersion() { // cuando hay una versión nueva de la app, se pone sola al salir de la pantalla
-  const w = navigator.serviceWorker; if (!w) return; const antes = !!w.controller; let nueva = false, vez = Date.now(); w.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - vez > 36e5) { vez = Date.now(); r.update().catch(() => {}); } })).catch(() => {});
-  w.addEventListener('controllerchange', () => { nueva = antes; }); document.addEventListener('visibilitychange', () => { if (document.hidden && nueva && !S.capas.some(c => ['form', 'elegir', 'ubicar'].includes(c.tipo))) location.reload(); }); navigator.storage?.persist?.().catch(() => {});
+// Cuando hay una versión nueva, la app se actualiza sola: la busca al abrir, al volver a ella y cada rato, y la pone apenas nadie la está tocando. Si hay algo a medio anotar, espera.
+function vigilarVersion() {
+  const w = navigator.serviceWorker; if (!w) return; let tuvo = !!w.controller, nueva = false, reg = null, vez = Date.now(), toque = Date.now();
+  const busca = () => { if (!reg || document.hidden || navigator.onLine === false || Date.now() - vez < 6e4) return; vez = Date.now(); reg.update().catch(() => {}); };
+  const pone = () => {
+    if (!nueva || S.capas.some(c => ['form', 'elegir', 'ubicar'].includes(c.tipo)) || portada.dataset.paso === 'bajando' && !portada.hidden) return;
+    if (!document.hidden) { if (S.capas.length || Date.now() - toque < 2500 || Y.S.estado === 'enviando' || document.activeElement?.matches('input,textarea')) return; try { sessionStorage.setItem('seikes.nueva', portada.hidden ? String(scrollY) : 'p'); } catch { /* nada */ } }
+    nueva = false; anotarSesion(); location.reload();
+  };
+  for (const t of ['pointerdown', 'touchmove', 'wheel', 'keydown']) addEventListener(t, () => { toque = Date.now(); }, { passive: true, capture: true });
+  w.register('sw.js').then(r => { reg = r; }).catch(() => {}); w.addEventListener('controllerchange', () => { nueva = tuvo; tuvo = true; }); // la primera vez no es un cambio, es la instalación
+ 
+  document.addEventListener('visibilitychange', () => { toque = Date.now(); document.hidden ? pone() : busca(); }); addEventListener('online', busca); setInterval(busca, 6e5); setInterval(pone, 1000); navigator.storage?.persist?.().catch(() => {});
 }
 function seguir(previo) {
   let s = previo?.tab ? previo : null; if (!s) { try { s = JSON.parse(localStorage.getItem('seikes.sesion')); } catch { /* sin sesión */ } }
@@ -1132,6 +1142,8 @@ function seguir(previo) {
   const pend = fresca ? s.capas || [] : [];
   for (const c of pend) { if (!CAPAS[c.tipo] || (c.id && c.tipo === 'ficha' && !E.animales.has(c.id)) || c.b?.ids?.some(i => !E.animales.has(i))) break; const p = S.capas.at(-1); if (c.b && p?.b && c.tipo === 'form' && p.tipo === 'elegir') c.b = p.b = c.b; abrir(c); }
   if (S.capas.some(c => ['form', 'elegir'].includes(c.tipo)) && !previo?.tab) avisos.innerHTML = '<div class="tostada"><p>Quedó abierto lo que estabas anotando.</p><button data-a="soltar">Cerrar</button></div>', tTost = setTimeout(() => { avisos.innerHTML = ''; }, 9000);
-  if (S.capas.length || previo?.tab || esTrab()) { portada.hidden = true; document.body.classList.remove('tapada'); } else pasoPortada('portada');
+  let seguia = null; try { seguia = sessionStorage.getItem('seikes.nueva'); sessionStorage.removeItem('seikes.nueva'); } catch { /* nada */ } const igual = seguia !== null && seguia !== 'p' && fresca && (!!S.quien || esTrab());
+  if (S.capas.length || previo?.tab || igual || esTrab()) { portada.hidden = true; document.body.classList.remove('tapada'); } else pasoPortada('portada');
+  if (igual) { scrollTo(0, +seguia || 0); if (!Q.viejos().length) tostada('La app se actualizó'); }
 }
 const hot = globalThis.claude?.hot; hot?.snapshot?.(sesion); hot?.ready ? hot.ready(arrancar) : arrancar(hot?.data ?? {});
